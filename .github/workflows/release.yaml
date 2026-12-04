@@ -65,7 +65,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --generate-notes
+        # Rerun-safe: skip creation if a release for the tag already exists
+        # (e.g. when re-running after a later step failed).
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes
 
   upload-release-report:
     needs: generate-release

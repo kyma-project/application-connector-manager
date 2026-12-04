@@ -71,9 +71,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
-          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
-          match() { printf '%s\n' "$changed" | grep -qE "$1"; }
+          git fetch --no-tags origin "$BASE_SHA" || true
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          match() { grep -qE "$1" <<< "$changed"; }
           if match '^components/compass-runtime-agent/|^\.github/workflows/cra(-tests)?\.yaml$'; then
             echo "cra_any_changed=true" >> "$GITHUB_OUTPUT"
           else
