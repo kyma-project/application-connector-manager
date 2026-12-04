@@ -62,21 +62,28 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           allow-unsafe-pr-checkout: true
+          fetch-depth: 0
       - name: Detect files
         continue-on-error: true
         id: detect-files
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad
-        with:
-          files_yaml: |
-            cra:
-              - components/compass-runtime-agent/**
-              - ".github/workflows/cra.yaml"
-              - ".github/workflows/cra-tests.yaml"
-            test:
-              - tests/**
-              - hack/common/**
-              - ".github/workflows/cra.yaml"
-              - ".github/workflows/cra-tests.yaml"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$BASE_SHA" || true
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          match() { grep -qE "$1" <<< "$changed"; }
+          if match '^components/compass-runtime-agent/|^\.github/workflows/cra(-tests)?\.yaml$'; then
+            echo "cra_any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cra_any_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if match '^tests/|^hack/common/|^\.github/workflows/cra(-tests)?\.yaml$'; then
+            echo "test_any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "test_any_changed=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Fallback values
         id: fallback-values
         if: steps.detect-files.outcome != 'success' || github.event_name == 'workflow_call'
@@ -115,16 +122,6 @@ jobs:
         with:
           name: compass-runtime-agent-test-unit
           path: ./components/compass-runtime-agent/test-unit.txt
-      - name: coveralls github action
-        uses: coverallsapp/github-action@v2.3.6
-        with:
-          format: golang
-          file: ./components/compass-runtime-agent/filtered.cov
-          fail-on-error: false
-          base-path: /components/compass-runtime-agent
-          flag-name: CRA
-          carryforward: ACM,CACV,CAG
-          build-number: ${{ github.sha }}
       - name: Unit test summary
         if: success() || failure()
         run: |
