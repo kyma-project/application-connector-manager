@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/go-logr/zapr v1.3.0
 	github.com/gorilla/mux v1.8.1
-	github.com/kyma-project/application-connector-manager/components/central-application-gateway v0.0.0-20261013104848-8792348fc158
+	github.com/kyma-project/application-connector-manager/components/central-application-gateway v0.0.0-20261204144617-b7ce8aa8bb8f
 	github.com/oklog/run v1.2.0
 	github.com/onsi/ginkgo/v2 v2.32.1
 	github.com/onsi/gomega v1.42.1
