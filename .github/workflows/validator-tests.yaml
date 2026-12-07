@@ -44,25 +44,33 @@ jobs:
       test: ${{ steps.detect-files.outputs.test_any_changed || steps.fallback-values.outputs.test_any_changed }}
     steps:
       - name: checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           allow-unsafe-pr-checkout: true
+          fetch-depth: 0
       - name: Detect files
         id: detect-files
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad
-        with:
-          files_yaml: |
-            validator:
-              - components/central-application-connectivity-validator/**
-              - ".github/workflows/validator.yaml"
-              - ".github/workflows/validator-tests.yaml"
-            test:
-              - tests/**
-              - hack/common/**
-              - ".github/workflows/validator.yaml"
-              - ".github/workflows/validator-tests.yaml"
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$BASE_SHA" || true
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          match() { grep -qE "$1" <<< "$changed"; }
+          if match '^components/central-application-connectivity-validator/|^\.github/workflows/validator(-tests)?\.yaml$'; then
+            echo "validator_any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "validator_any_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if match '^tests/|^hack/common/|^\.github/workflows/validator(-tests)?\.yaml$'; then
+            echo "test_any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "test_any_changed=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Fallback values
         id: fallback-values
         if: steps.detect-files.outcome != 'success' || github.event_name == 'workflow_call'
@@ -78,13 +86,13 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           allow-unsafe-pr-checkout: true
       - name: Set up go environment
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: components/central-application-connectivity-validator/go.mod
           cache-dependency-path: components/central-application-connectivity-validator/go.sum
@@ -99,16 +107,6 @@ jobs:
         with:
           name: central-application-connectivity-validator-test-unit
           path: ./components/central-application-connectivity-validator/test-unit.txt
-      - name: coveralls github action
-        uses: coverallsapp/github-action@v2.3.6
-        with:
-          format: golang
-          file: ./components/central-application-connectivity-validator/cover.out
-          fail-on-error: false
-          base-path: /components/central-application-connectivity-validator
-          flag-name: CACV
-          carryforward: ACM,CRA,CAG
-          build-number: ${{ github.sha }}
       - name: Unit test summary
         if: success() || failure()
         run: |
@@ -134,13 +132,13 @@ jobs:
       - uses: azure/setup-helm@v5.0.0
         id: install
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           allow-unsafe-pr-checkout: true
       - name: Set up go environment
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
       - name: Cache local bin tools
