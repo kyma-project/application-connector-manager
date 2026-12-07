@@ -111,16 +111,6 @@ jobs:
             wc -l $output
           done
           rm "$output~"
-      - name: coveralls github action
-        uses: coverallsapp/github-action@v2.3.6
-        with:
-          format: golang
-          file: ./cover-filtered.out
-          fail-on-error: false
-          base-path: /
-          flag-name: ACM
-          carryforward: CACV,CAG,CRA
-          build-number: ${{ github.sha }}
       - name: Generate summary
         if: success() || failure()
         run: |
