@@ -29,6 +29,11 @@ jobs:
         path: bin
         key: ${{ runner.os }}-local-bin-${{ hashFiles('Makefile') }}
 
+    - name: Increase inotify limits
+      run: |
+        sudo sysctl -w fs.inotify.max_user_instances=524288
+        sudo sysctl -w fs.inotify.max_user_watches=524288
+
     - name: Run integration tests without lifecycle-manager
       run: |
         set -o pipefail

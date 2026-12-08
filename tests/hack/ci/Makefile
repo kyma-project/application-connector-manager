@@ -37,8 +37,8 @@ install-application-connector: application-connector-module-image application-co
 .PHONY: install-istio
 install-istio: create-kyma-system-ns
 	@echo "::group::install-istio"
-	kubectl apply -f https://github.com/kyma-project/istio/releases/latest/download/istio-manager.yaml
-	kubectl apply -f https://github.com/kyma-project/istio/releases/latest/download/istio-default-cr.yaml
+	kubectl apply -f https://github.com/kyma-project/istio/releases/download/1.33.3/istio-manager.yaml
+	kubectl apply -f https://github.com/kyma-project/istio/releases/download/1.33.3/istio-default-cr.yaml
 	kubectl wait -n kyma-system istios/default --for=jsonpath='{.status.state}'=Ready --timeout=300s
 	@echo "::endgroup::"
 
