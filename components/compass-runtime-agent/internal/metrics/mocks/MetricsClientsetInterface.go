@@ -7,6 +7,8 @@ import (
 
 	mock "github.com/stretchr/testify/mock"
 
+	v1 "k8s.io/metrics/pkg/client/clientset/versioned/typed/metrics/v1"
+
 	v1alpha1 "k8s.io/metrics/pkg/client/clientset/versioned/typed/metrics/v1alpha1"
 
 	v1beta1 "k8s.io/metrics/pkg/client/clientset/versioned/typed/metrics/v1beta1"
@@ -18,19 +20,39 @@ type MetricsClientsetInterface struct {
 }
 
 // Discovery provides a mock function with no fields
-func (_m *MetricsClientsetInterface) Discovery() discovery.DiscoveryInterface {
+func (_m *MetricsClientsetInterface) Discovery() discovery.DiscoveryInterfaces {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Discovery")
 	}
 
-	var r0 discovery.DiscoveryInterface
-	if rf, ok := ret.Get(0).(func() discovery.DiscoveryInterface); ok {
+	var r0 discovery.DiscoveryInterfaces
+	if rf, ok := ret.Get(0).(func() discovery.DiscoveryInterfaces); ok {
 		r0 = rf()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(discovery.DiscoveryInterface)
+			r0 = ret.Get(0).(discovery.DiscoveryInterfaces)
+		}
+	}
+
+	return r0
+}
+
+// MetricsV1 provides a mock function with no fields
+func (_m *MetricsClientsetInterface) MetricsV1() v1.MetricsV1Interface {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for MetricsV1")
+	}
+
+	var r0 v1.MetricsV1Interface
+	if rf, ok := ret.Get(0).(func() v1.MetricsV1Interface); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v1.MetricsV1Interface)
 		}
 	}
 
