@@ -27,6 +27,7 @@ jobs:
       tags: |
         ${{ needs.setup.outputs.tag }}
         ${{ needs.setup.outputs.tag-experimental }}
+        latest
 
   build-cra:
     needs: setup
@@ -38,6 +39,7 @@ jobs:
       tags: |
         ${{ needs.setup.outputs.tag }}
         ${{ needs.setup.outputs.tag-experimental }}
+        latest
 
   build-gateway:
     needs: setup
@@ -49,6 +51,7 @@ jobs:
       tags: |
         ${{ needs.setup.outputs.tag }}
         ${{ needs.setup.outputs.tag-experimental }}
+        latest
 
   build-controller:
     needs: setup
@@ -60,3 +63,4 @@ jobs:
       tags: |
         ${{ needs.setup.outputs.tag }}
         ${{ needs.setup.outputs.tag-experimental }}
+        latest
