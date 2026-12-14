@@ -37,7 +37,7 @@ The KPIs are designed to surface technical performance, reliability, scalability
    - [5.1 Operator Reconciliation Success Rate](#51-operator-reconciliation-success-rate)
    - [5.2 Module Installation / Upgrade Success Rate](#52-module-installation--upgrade-success-rate)
    - [5.3 Time to First Successful Integration](#53-time-to-first-successful-integration)
-6. [Code Quality & Maintenance KPIs](#6-code-quality--maintenance-kpis)
+6. [Code Quality and Maintenance KPIs](#6-code-quality-and-maintenance-kpis)
    - [6.1 Test Coverage](#61-test-coverage)
    - [6.2 Critical Open Bug Age](#62-critical-open-bug-age)
    - [6.3 Mean Time to Recovery (MTTR)](#63-mean-time-to-recovery-mttr)
