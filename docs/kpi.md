@@ -250,7 +250,7 @@ One of ACM's core value propositions is that it scales to support many external 
 **How it is measured:**
 - Source: Load-test results run against a reference cluster configuration on each release (for example, using k6 or a similar tool at a fixed concurrency level).
 - Production Prometheus rate metrics are collected as a traffic signal only — they are not used for lower-bound health alerts.
-- Reported as: sustainable RPS at the defined load profile per release, tracked over time for regression.
+- Reported as: sustainable requests per second (RPS) at the defined load profile per release, tracked over time for regression.
 
 **Why it was chosen:**
 Throughput capacity establishes the performance envelope of the module under controlled conditions. Using live production traffic for lower-bound alerts would cause false positives during legitimately low-traffic periods. A load-test-derived capacity metric instead catches genuine regressions (for example, a new version that degrades under load) without false alerts during quiet periods. An unexpected drop in capacity between releases signals a performance regression requiring investigation before broader rollout.
