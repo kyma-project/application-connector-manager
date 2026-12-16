@@ -40,16 +40,16 @@ jobs:
     needs: check-protected-environment
     environment: ${{ vars.PROTECTED_ENVIRONMENT }}
     steps:
-      - uses: azure/setup-helm@v5.0.0
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         id: install-helm
       - name: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           allow-unsafe-pr-checkout: true
       - name: Set up go environment
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
       - name: Cache local bin tools
@@ -57,6 +57,10 @@ jobs:
         with:
           path: bin
           key: ${{ runner.os }}-local-bin-${{ hashFiles('Makefile') }}
+      - name: Increase inotify limits
+        run: |
+          sudo sysctl -w fs.inotify.max_user_instances=524288
+          sudo sysctl -w fs.inotify.max_user_watches=524288
       - name: install-k3d
         env:
           K3D_URL: https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh
@@ -64,9 +68,10 @@ jobs:
         run: curl --silent --fail $K3D_URL | TAG=$DEFAULT_K3D_VERSION bash
       - name: change CRA image
         if: ${{ inputs.cra-image != '' }}
-        uses: mikefarah/yq@0f4fb8d35ec1a939d78dd6862f494d19ec589f19  # v4.52.5
-        with:
-          cmd: yq -i 'select(.kind == "Deployment" and .metadata.name == "compass-runtime-agent").spec.template.spec.containers[0].image = "${{ inputs.cra-image }}"' application-connector.yaml
+        env:
+          CRA_IMAGE: ${{ inputs.cra-image }}
+        run: |
+          yq -i 'select(.kind == "Deployment" and .metadata.name == "compass-runtime-agent").spec.template.spec.containers[0].image = strenv(CRA_IMAGE)' application-connector.yaml
       - name: run-tests
         env:
           COMPASS_CLIENT_ID: ${{ secrets.compass-client-id }}
@@ -78,7 +83,7 @@ jobs:
           mv ./compass-runtime-agent.txt ./components/compass-runtime-agent/test-integration-logs.txt
       - name: archive-test-logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{inputs.artifact-prefix}}compass-runtime-agent-test-integration
           path: ./components/

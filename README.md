@@ -5,7 +5,9 @@
 [![CRA unit tests](https://img.shields.io/github/actions/workflow/status/kyma-project/application-connector-manager/cra.yaml?branch=main&label=CRA)](https://github.com/kyma-project/application-connector-manager/actions/workflows/cra.yaml)
 [![CACV unit tests](https://img.shields.io/github/actions/workflow/status/kyma-project/application-connector-manager/validator.yaml?branch=main&label=CACV)](https://github.com/kyma-project/application-connector-manager/actions/workflows/validator.yaml)
 [![Coverage Status](https://coveralls.io/repos/github/kyma-project/application-connector-manager/badge.svg?branch=main)](https://coveralls.io/github/kyma-project/application-connector-manager?branch=main) <!-- markdown-link-check-disable-line -->
+<!-- golangci lint badge temporarily removed: the golangci-lint workflow is disabled during repository security hardening (removal of untrusted third-party actions) and will be restored with a trusted replacement.
 [![golangci lint](https://img.shields.io/github/actions/workflow/status/kyma-project/application-connector-manager/golangci-lint.yaml?branch=main&label=golangci%20lint)](https://github.com/kyma-project/application-connector-manager/actions/workflows/golangci-lint.yaml)
+-->
 [![latest release](https://badgers.space/github/release/kyma-project/application-connector-manager)](https://github.com/kyma-project/application-connector-manager/releases/latest)
 # Application Connector Manager
 
