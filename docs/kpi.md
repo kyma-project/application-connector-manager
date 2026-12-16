@@ -515,7 +515,7 @@ The team conducts a quarterly KPI review meeting covering:
 
 ### Feedback Loop
 
-This document is a living specification. Changes to KPI definitions, thresholds, or action plans should be:
+Changes to KPI definitions, thresholds, or action plans must be the following:
 
 - Proposed as a pull request to this file.
 - Reviewed by at least one team member and one stakeholder (Varban or Artur) before merging.
