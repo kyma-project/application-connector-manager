@@ -351,7 +351,7 @@ This KPI directly reflects the customer experience for the most common integrati
 
 **Definition:** Percentage of business-critical Go code covered by unit and integration tests. Business-critical code is defined as hand-written logic in the packages that directly implement ACM's core value — excluding generated files (`zz_generated.*`, `pkg/client/**`), test mocks (`**/mocks/**`), and test helpers. This represents approximately 64 % of the total Go source files in the repository (183 of 286 non-test files).
 
-**Business-critical packages and current baseline (as of 2026-11-18):**
+The following table lists the business-critical packages and their current coverage baseline (as of 2026-11-18):
 
 | Component | Package(s) | Current coverage |
 |-----------|-----------|-----------------|
