@@ -5,8 +5,6 @@
 > **Stakeholders:** Team, Varban, Artur  
 > **Review cadence:** Quarterly
 
----
-
 ## Purpose
 
 This document defines the Key Performance Indicators (KPIs) for the Application Connector Module (ACM). It covers the following:
@@ -17,34 +15,30 @@ This document defines the Key Performance Indicators (KPIs) for the Application 
 
 The KPIs are designed to surface technical performance, reliability, scalability, and product health in a form that is meaningful both to the engineering team and to management stakeholders.
 
----
-
 ## Table of Contents
 
-1. [KPI Overview](#1-kpi-overview)
-2. [Reliability KPIs](#2-reliability-kpis)
-   - [2.1 Module Availability](#21-module-availability)
-   - [2.2 Successful UCL Sync Rate](#22-successful-ucl-sync-rate)
-   - [2.3 Certificate Renewal Risk](#23-certificate-renewal-risk)
-3. [Performance KPIs](#3-performance-kpis)
-   - [3.1 Application Gateway Latency (p99)](#31-application-gateway-latency-p99)
-   - [3.2 Application Gateway Error Rate](#32-application-gateway-error-rate)
-   - [3.3 Application Connectivity Validator Error Rate](#33-application-connectivity-validator-error-rate)
-4. [Scalability KPIs](#4-scalability-kpis)
-   - [4.1 Number of Connected External Systems per Runtime](#41-number-of-connected-external-systems-per-runtime)
-   - [4.2 Request Throughput Capacity](#42-request-throughput-capacity)
-5. [Product Health KPIs](#5-product-health-kpis)
-   - [5.1 Operator Reconciliation Success Rate](#51-operator-reconciliation-success-rate)
-   - [5.2 Module Installation / Upgrade Success Rate](#52-module-installation--upgrade-success-rate)
-   - [5.3 Time to First Successful Integration](#53-time-to-first-successful-integration)
-6. [Code Quality and Maintenance KPIs](#6-code-quality-and-maintenance-kpis)
-   - [6.1 Test Coverage](#61-test-coverage)
-   - [6.2 Critical Open Bug Age](#62-critical-open-bug-age)
-   - [6.3 Mean Time to Recovery (MTTR)](#63-mean-time-to-recovery-mttr)
-7. [Measurement Infrastructure](#7-measurement-infrastructure)
-8. [Review Process and Stakeholder Alignment](#8-review-process-and-stakeholder-alignment)
-
----
+1. [KPI Overview](#kpi-overview)
+2. [Reliability KPIs](#reliability-kpis)
+   - [Module Availability](#module-availability)
+   - [Successful UCL Sync Rate](#successful-ucl-sync-rate)
+   - [Certificate Renewal Risk](#certificate-renewal-risk)
+3. [Performance KPIs](#performance-kpis)
+   - [Application Gateway Latency (P99)](#application-gateway-latency-p99)
+   - [Application Gateway Error Rate](#application-gateway-error-rate)
+   - [Application Connectivity Validator Error Rate](#application-connectivity-validator-error-rate)
+4. [Scalability KPIs](#scalability-kpis)
+   - [Number of Connected External Systems per Runtime](#number-of-connected-external-systems-per-runtime)
+   - [Request Throughput Capacity](#request-throughput-capacity)
+5. [Product Health KPIs](#product-health-kpis)
+   - [Operator Reconciliation Success Rate](#operator-reconciliation-success-rate)
+   - [Module Installation and Upgrade Success Rate](#module-installation-and-upgrade-success-rate)
+   - [Time to First Successful Integration](#time-to-first-successful-integration)
+6. [Code Quality and Maintenance KPIs](#code-quality-and-maintenance-kpis)
+   - [Test Coverage](#test-coverage)
+   - [Critical Open Bug Age](#critical-open-bug-age)
+   - [Mean Time to Recovery (MTTR)](#mean-time-to-recovery-mttr)
+7. [Measurement Infrastructure](#measurement-infrastructure)
+8. [Review Process and Stakeholder Alignment](#review-process-and-stakeholder-alignment)
 
 ## KPI Overview
 
@@ -65,9 +59,7 @@ The KPIs are designed to surface technical performance, reliability, scalability
 | 6.2 | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
 | 6.3 | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
----
-
-## 2. Reliability KPIs
+## Reliability KPIs
 
 ### Module Availability
 
@@ -98,9 +90,6 @@ ACM sits on the critical path for every inbound event from external systems and 
 5. Post incident summary.
 6. Create follow-up task to prevent recurrence.
 
-
----
-
 ### Successful UCL Sync Rate
 
 **Definition:** Percentage of Runtime Agent synchronization cycles that complete without error.
@@ -128,8 +117,6 @@ The Runtime Agent is responsible for automatically keeping external system regis
 4. If UCL is degraded: track UCL's incident.
 5. Post root-cause analysis.
 
----
-
 ### Certificate Renewal Risk
 
 **Definition:** Number of managed certificates approaching expiry without a successful Runtime Agent renewal.
@@ -137,7 +124,7 @@ The Runtime Agent is responsible for automatically keeping external system regis
 **How it is measured:**
 - Source: CompassConnection CR status field `CertificateStatus.NotAfter` and renewal log events from CRA.
 - Alerting rule: trigger if a certificate with `NotAfter` within 7 days has not had a successful renewal attempt in the last 24 h.
-- Note: because `NotAfter` and log events do not expose a durable attempt/result counter, this KPI is expressed as a risk count (number of at-risk certificates) rather than a percentage success rate.
+- Because `NotAfter` and log events do not expose a durable attempt/result counter, this KPI is expressed as a risk count (number of at-risk certificates) rather than a percentage success rate.
 
 **Why it was chosen:**
 ACM uses mTLS as the primary security mechanism for trusted communication between external systems and Kyma. A missed certificate renewal causes the mTLS handshake to fail, which breaks all inbound event delivery. Because this failure is time-triggered and silent until expiry, it requires proactive monitoring. A failure here is almost always a P1 incident.
@@ -153,8 +140,6 @@ ACM uses mTLS as the primary security mechanism for trusted communication betwee
 1. Declare incident immediately.
 2. Manually rotate certificate following the revocation and reconnect runbook.
 3. Conduct root-cause analysis after resolution.
-
----
 
 ## Performance KPIs
 
@@ -184,8 +169,6 @@ Application Gateway sits on every outbound call from a Kyma workload to an exter
 4. If a recent deployment is correlated, roll back.
 5. Post incident summary.
 
----
-
 ### Application Gateway Error Rate
 
 **Definition:** Percentage of proxied requests that result in a 5xx response code returned to the Kyma workload, excluding cases where the external target system itself responded with 5xx (which are rewritten to 502 with a `Target-System-Status` header).
@@ -210,8 +193,6 @@ Errors from Application Gateway break outbound API calls from Kyma workloads. Un
 3. If global: check gateway pod health, restart if in bad state.
 4. If isolated: investigate the specific Application CR and its credentials secret.
 
----
-
 ### Application Connectivity Validator Error Rate
 
 **Definition:** Percentage of inbound requests from external systems rejected by the Application Connectivity Validator due to certificate validation failure.
@@ -235,8 +216,6 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 2. Inspect the Certificate Secret in the cluster — has the certificate been updated or corrupted?
 3. If a UCL sync recently ran, check if it overwrote the correct certificate with an incorrect one.
 4. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
-
----
 
 ## Scalability KPIs
 
@@ -264,11 +243,9 @@ One of ACM's core value propositions is that it scales to support many external 
 3. Inspect what the UCL Director returned in the last sync.
 4. Restore missing Application CRs from the last known good state or force a full UCL re-sync.
 
----
-
 ### Request Throughput Capacity
 
-**Definition:** Maximum sustainable requests per second across Application Gateway (outbound) and Application Connectivity Validator (inbound) under a fixed load-test profile while meeting the latency and error-rate targets defined in sections 3.1 and 3.2.
+**Definition:** Maximum sustainable requests per second across Application Gateway (outbound) and Application Connectivity Validator (inbound) under a fixed load-test profile while meeting the latency and error-rate targets defined in [Application Gateway Latency (P99)](#application-gateway-latency-p99) and [Application Gateway Error Rate](#application-gateway-error-rate).
 
 **How it is measured:**
 - Source: Load-test results run against a reference cluster configuration on each release (for example, using k6 or a similar tool at a fixed concurrency level).
@@ -290,8 +267,6 @@ Throughput capacity establishes the performance envelope of the module under con
 2. Identify the commit(s) responsible for the regression.
 3. Fix and re-run the load test before re-staging the release.
 
----
-
 ## Product Health KPIs
 
 ### Operator Reconciliation Success Rate
@@ -300,7 +275,7 @@ Throughput capacity establishes the performance envelope of the module under con
 
 **How it is measured:**
 - Source: Monotonic operator counters for completed reconciliation cycles, labelled by outcome (`success` or `error`); calculate the rate from counter increases over the measurement window. These counters must be exported as Prometheus metrics by the operator.
-- Note: the ApplicationConnector CR `.status.state` field alone cannot be used. It is overwritten on each reconcile and exposes neither the number nor the outcome of individual cycles. Polling it would miscount a persistent error state as repeated failures.
+- The ApplicationConnector CR `.status.state` field alone cannot be used. It is overwritten on each reconcile and exposes neither the number nor the outcome of individual cycles. Polling it would miscount a persistent error state as repeated failures.
 - Measured over a rolling 24-hour window.
 
 **Why it was chosen:**
@@ -320,8 +295,6 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 3. If caused by a bad deployment: roll back.
 4. If caused by a broken CR state: delete and recreate the ApplicationConnector CR (last resort, document impact first).
 5. Post root-cause analysis.
-
----
 
 ### Module Installation and Upgrade Success Rate
 
@@ -347,8 +320,6 @@ Installation and upgrade success is the first experience a customer has with ACM
 2. Provide a hotfix or rollback path.
 3. Post-mortem required.
 
----
-
 ### Time to First Successful Integration
 
 **Definition:** The elapsed time from when a new external system is registered in UCL until the first successful inbound event or outbound API call is confirmed - measured end-to-end.
@@ -373,8 +344,6 @@ This KPI directly reflects the customer experience for the most common integrati
 2. Investigate each step of the integration pipeline.
 3. If the issue is in ACM: fix and re-run.
 4. If the issue is in UCL or Eventing: escalate to the owning team with reproduction steps.
-
----
 
 ## Code Quality and Maintenance KPIs
 
@@ -419,8 +388,6 @@ The test coverage gap in `pkg/reconciler` means that reconciliation failures, de
 1. Identify and resolve the largest uncovered blocks before the next release.
 2. Escalate to team lead if the regression cannot be addressed within one sprint.
 
----
-
 ### Critical Open Bug Age
 
 **Definition:** Number of days a bug labelled `priority/critical` or `priority/high` remains open without a fix merged.
@@ -443,8 +410,6 @@ Critical bugs left open degrade customer trust and operational stability. Withou
 1. Escalate to team lead.
 2. Re-evaluate whether the bug's priority label is accurate — if it truly is critical, it displaces sprint work.
 3. Document the blocker explicitly if external dependency.
-
----
 
 ### Mean Time to Recovery (MTTR)
 
@@ -470,8 +435,6 @@ MTTR is the most direct measure of the team's ability to respond to production i
 2. Identify systemic gaps: missing runbook, insufficient alerting, unclear on-call responsibility, or external dependency.
 3. Create follow-up tasks with owners and due dates.
 
----
-
 ## Measurement Infrastructure
 
 ### Data Sources
@@ -488,16 +451,14 @@ MTTR is the most direct measure of the team's ability to respond to production i
 
 A shared Grafana dashboard must be maintained with the following:
 
-- One panel per KPI from the overview table (Section 1).
+- One panel per KPI from the overview table (see [KPI Overview](#kpi-overview)).
 - Traffic-light colour coding matching the warning/critical thresholds.
 - A 30-day historical trend view for reliability KPIs.
 - An incident log panel showing open incidents and their age.
 
 ### Alerting
 
-Prometheus alerting rules must be defined for all KPIs that can be measured in real time (sections 2-5). Alert severity must map to the warning/critical levels defined per KPI. Alerts must fire to the team's primary notification channel and page the on-call engineer for critical alerts.
-
----
+Prometheus alerting rules must be defined for all KPIs that can be measured in real time (Reliability, Performance, Scalability, and Product Health KPIs). Alert severity must map to the warning/critical levels defined per KPI. Alerts must fire to the team's primary notification channel and page the on-call engineer for critical alerts.
 
 ## Review Process and Stakeholder Alignment
 
