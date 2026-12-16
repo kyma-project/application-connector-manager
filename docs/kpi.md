@@ -1,4 +1,4 @@
-# Application Connector Module — KPI Framework
+# Application Connector Module - KPI Framework
 
 > **Version:** 1.0  
 > **Date:** 2026-11-11  
@@ -9,7 +9,7 @@
 
 ## Purpose
 
-This document defines the Key Performance Indicators (KPIs) for the Application Connector Module (ACM). It covers:
+This document defines the Key Performance Indicators (KPIs) for the Application Connector Module (ACM). It covers the following:
 
 - What each KPI measures and how it is collected
 - Why it was chosen and what business value it reflects
@@ -46,7 +46,7 @@ The KPIs are designed to surface technical performance, reliability, scalability
 
 ---
 
-## 1. KPI Overview
+## KPI Overview
 
 | # | KPI | Category | Target | Warning | Critical |
 |---|-----|----------|--------|---------|----------|
@@ -56,10 +56,10 @@ The KPIs are designed to surface technical performance, reliability, scalability
 | 3.1 | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
 | 3.2 | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
 | 3.3 | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| 4.1 | Connected Systems per Runtime | Scalability | ≥ current baseline | — | regression |
+| 4.1 | Connected Systems per Runtime | Scalability | ≥ current baseline | None | regression |
 | 4.2 | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
 | 5.1 | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| 5.2 | Install / Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| 5.2 | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
 | 5.3 | Time to First Integration | Product Health | ≤ 10 min | > 10 min | > 20 min |
 | 6.1 | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
 | 6.2 | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
@@ -69,9 +69,9 @@ The KPIs are designed to surface technical performance, reliability, scalability
 
 ## 2. Reliability KPIs
 
-### 2.1 Module Availability
+### Module Availability
 
-**Definition:** Percentage of time all three core ACM components — Application Gateway (CAG), Application Connectivity Validator (CACV), and Compass Runtime Agent (CRA) — have their target replica count available.
+**Definition:** Percentage of time all three core ACM components, Application Gateway (CAG), Application Connectivity Validator (CACV), and Compass Runtime Agent (CRA), have their target replica count available.
 
 **How it is measured:**
 - Source: Kubernetes Deployment `status.availableReplicas` vs. `spec.replicas`.
@@ -101,17 +101,17 @@ ACM sits on the critical path for every inbound event from external systems and 
 
 ---
 
-### 2.2 Successful UCL Sync Rate
+### Successful UCL Sync Rate
 
 **Definition:** Percentage of Runtime Agent synchronization cycles that complete without error.
 
 **How it is measured:**
-- Source: Runtime Agent metrics (sync attempt counter vs. error counter) or CompassConnection CR status conditions.
+- Source: Runtime Agent metrics (sync attempt counter vs. error counter) or CompassConnection custom resource (CR) status conditions.
 - Measured over a rolling 24-hour window.
 - A sync cycle is considered failed if the CompassConnection CR reaches `SynchronizationFailed` status.
 
 **Why it was chosen:**
-The Runtime Agent is responsible for automatically keeping external system registrations in sync with UCL. A high failure rate means new systems are not onboarded automatically, registered APIs are stale, or certificate data is not updated — all of which silently break customer integrations. This KPI measures the health of the automated integration path that most customers rely on.
+The Runtime Agent is responsible for automatically keeping external system registrations in sync with UCL. A high failure rate means new systems are not onboarded automatically, registered APIs are stale, or certificate data is not updated, all of which silently break customer integrations. This KPI measures the health of the automated integration path that most customers rely on.
 
 **Thresholds and action plan:**
 
@@ -130,7 +130,7 @@ The Runtime Agent is responsible for automatically keeping external system regis
 
 ---
 
-### 2.3 Certificate Renewal Risk
+### Certificate Renewal Risk
 
 **Definition:** Number of managed certificates approaching expiry without a successful Runtime Agent renewal.
 
@@ -156,9 +156,9 @@ ACM uses mTLS as the primary security mechanism for trusted communication betwee
 
 ---
 
-## 3. Performance KPIs
+## Performance KPIs
 
-### 3.1 Application Gateway Latency (p99)
+### Application Gateway Latency (P99)
 
 **Definition:** The 99th-percentile end-to-end proxied request latency observed by Application Gateway, measured from request receipt at the gateway until the response is forwarded back to the Kyma workload. This includes network and external target-system latency.
 
@@ -168,7 +168,7 @@ ACM uses mTLS as the primary security mechanism for trusted communication betwee
 - Reported as daily p99 on the dashboard; alert on a 5-minute breach.
 
 **Why it was chosen:**
-Application Gateway sits on every outbound call from a Kyma workload to an external API. High proxied latency degrades the responsiveness of every customer extension that calls external systems (S/4HANA, BTP services, third-party APIs). The p99 is chosen over average because tail latency directly affects the worst-case user experience. When the p99 spikes, filtering by `app_name` label will reveal whether the cause is a slow external target or a gateway-internal issue (e.g. token-cache miss, connection pool exhaustion).
+Application Gateway sits on every outbound call from a Kyma workload to an external API. High proxied latency degrades the responsiveness of every customer extension that calls external systems (S/4HANA, BTP services, third-party APIs). The p99 is chosen over average because tail latency directly affects the worst-case user experience. When the p99 spikes, filtering by `app_name` label will reveal whether the cause is a slow external target or a gateway-internal issue (for example, token-cache miss, connection pool exhaustion).
 
 **Thresholds and action plan:**
 
@@ -186,16 +186,16 @@ Application Gateway sits on every outbound call from a Kyma workload to an exter
 
 ---
 
-### 3.2 Application Gateway Error Rate
+### Application Gateway Error Rate
 
 **Definition:** Percentage of proxied requests that result in a 5xx response code returned to the Kyma workload, excluding cases where the external target system itself responded with 5xx (which are rewritten to 502 with a `Target-System-Status` header).
 
 **How it is measured:**
-- Source: Application Gateway metrics counter, distinguishing ACM-origin 5xx from target-origin 5xx (via `Target-System-Status` header presence).
+- Source: Application Gateway metrics counter, distinguishing ACM-origin 5xx from target-origin 5xx (using the `Target-System-Status` header presence).
 - Measured over a rolling 5-minute window.
 
 **Why it was chosen:**
-Errors from Application Gateway break outbound API calls from Kyma workloads. Unlike latency, errors have immediate functional impact — a failed call means the customer's extension logic did not execute. Distinguishing ACM-origin errors from target errors is critical so the team knows whether to act or to communicate to the customer that the issue is on the external system side.
+Errors from Application Gateway break outbound API calls from Kyma workloads. Unlike latency, errors have immediate functional impact - a failed call means the customer's extension logic did not execute. Distinguishing ACM-origin errors from target errors is critical so the team knows whether to act or to communicate to the customer that the issue is on the external system side.
 
 **Thresholds and action plan:**
 
@@ -212,7 +212,7 @@ Errors from Application Gateway break outbound API calls from Kyma workloads. Un
 
 ---
 
-### 3.3 Application Connectivity Validator Error Rate
+### Application Connectivity Validator Error Rate
 
 **Definition:** Percentage of inbound requests from external systems rejected by the Application Connectivity Validator due to certificate validation failure.
 
@@ -238,18 +238,18 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 
 ---
 
-## 4. Scalability KPIs
+## Scalability KPIs
 
-### 4.1 Number of Connected External Systems per Runtime
+### Number of Connected External Systems per Runtime
 
 **Definition:** The number of Application CRs successfully managed per Kyma runtime instance. Tracked as a distribution across all managed runtimes, not just a single value.
 
 **How it is measured:**
-- Source: Count of Application CRs in each cluster, collected via Kubernetes API or a Prometheus gauge.
+- Source: Count of Application CRs in each cluster, collected using the Kubernetes API or a Prometheus gauge.
 - Reported as: median, p90, and maximum across all observed runtimes. Tracked over time to detect trend changes.
 
 **Why it was chosen:**
-One of ACM's core value propositions is that it scales to support many external systems per runtime without operator intervention. Tracking this KPI serves two purposes: (1) it validates that the module meets customer demand as adoption grows, and (2) regression in this metric (e.g. Applications failing to be created or being unexpectedly deleted) is an early signal of a Runtime Agent or UCL sync issue.
+One of ACM's core value propositions is that it scales to support many external systems per runtime without operator intervention. Tracking this KPI serves two purposes: (1) it validates that the module meets customer demand as adoption grows, and (2) regression in this metric (for example, Applications failing to be created or being unexpectedly deleted) is an early signal of a Runtime Agent or UCL sync issue.
 
 **Thresholds and action plan:**
 
@@ -266,17 +266,17 @@ One of ACM's core value propositions is that it scales to support many external 
 
 ---
 
-### 4.2 Request Throughput Capacity
+### Request Throughput Capacity
 
 **Definition:** Maximum sustainable requests per second across Application Gateway (outbound) and Application Connectivity Validator (inbound) under a fixed load-test profile while meeting the latency and error-rate targets defined in sections 3.1 and 3.2.
 
 **How it is measured:**
-- Source: Load-test results run against a reference cluster configuration on each release (e.g. using k6 or a similar tool at a fixed concurrency level).
+- Source: Load-test results run against a reference cluster configuration on each release (for example, using k6 or a similar tool at a fixed concurrency level).
 - Production Prometheus rate metrics are collected as a traffic signal only — they are not used for lower-bound health alerts.
 - Reported as: sustainable RPS at the defined load profile per release, tracked over time for regression.
 
 **Why it was chosen:**
-Throughput capacity establishes the performance envelope of the module under controlled conditions. Using live production traffic for lower-bound alerts would cause false positives during legitimately low-traffic periods. A load-test-derived capacity metric instead catches genuine regressions (e.g. a new version that degrades under load) without false alerts during quiet periods. An unexpected drop in capacity between releases signals a performance regression requiring investigation before broader rollout.
+Throughput capacity establishes the performance envelope of the module under controlled conditions. Using live production traffic for lower-bound alerts would cause false positives during legitimately low-traffic periods. A load-test-derived capacity metric instead catches genuine regressions (for example, a new version that degrades under load) without false alerts during quiet periods. An unexpected drop in capacity between releases signals a performance regression requiring investigation before broader rollout.
 
 **Thresholds and action plan:**
 
@@ -292,15 +292,15 @@ Throughput capacity establishes the performance envelope of the module under con
 
 ---
 
-## 5. Product Health KPIs
+## Product Health KPIs
 
-### 5.1 Operator Reconciliation Success Rate
+### Operator Reconciliation Success Rate
 
 **Definition:** Percentage of ApplicationConnector CR reconciliation cycles that complete without error, as recorded in the CR status.
 
 **How it is measured:**
 - Source: Monotonic operator counters for completed reconciliation cycles, labelled by outcome (`success` or `error`); calculate the rate from counter increases over the measurement window. These counters must be exported as Prometheus metrics by the operator.
-- Note: the ApplicationConnector CR `.status.state` field alone cannot be used — it is overwritten on each reconcile and exposes neither the number nor the outcome of individual cycles. Polling it would miscount a persistent error state as repeated failures.
+- Note: the ApplicationConnector CR `.status.state` field alone cannot be used. It is overwritten on each reconcile and exposes neither the number nor the outcome of individual cycles. Polling it would miscount a persistent error state as repeated failures.
 - Measured over a rolling 24-hour window.
 
 **Why it was chosen:**
@@ -323,9 +323,9 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 ---
 
-### 5.2 Module Installation / Upgrade Success Rate
+### Module Installation and Upgrade Success Rate
 
-**Definition:** Percentage of ACM module installations and upgrades (triggered via Kyma dashboard or lifecycle manager) that complete successfully — reaching `Ready` state — within 15 minutes.
+**Definition:** Percentage of ACM module installations and upgrades (triggered using Kyma dashboard or lifecycle manager) that complete successfully, reaching `Ready` state, within 15 minutes.
 
 **How it is measured:**
 - Source: ApplicationConnector CR status after a module enable/upgrade operation — the operator sets the CR status to `Ready` once all components are healthy.
@@ -349,9 +349,9 @@ Installation and upgrade success is the first experience a customer has with ACM
 
 ---
 
-### 5.3 Time to First Successful Integration
+### Time to First Successful Integration
 
-**Definition:** The elapsed time from when a new external system is registered in UCL until the first successful inbound event or outbound API call is confirmed — measured end-to-end.
+**Definition:** The elapsed time from when a new external system is registered in UCL until the first successful inbound event or outbound API call is confirmed - measured end-to-end.
 
 **How it is measured:**
 - Source: Measured in CI/CD integration tests that simulate a new UCL registration and track the timestamp of the first successful event delivery through ACM.
@@ -376,9 +376,9 @@ This KPI directly reflects the customer experience for the most common integrati
 
 ---
 
-## 6. Code Quality & Maintenance KPIs
+## Code Quality and Maintenance KPIs
 
-### 6.1 Test Coverage
+### Test Coverage
 
 **Definition:** Percentage of business-critical Go code covered by unit and integration tests. Business-critical code is defined as hand-written logic in the packages that directly implement ACM's core value — excluding generated files (`zz_generated.*`, `pkg/client/**`), test mocks (`**/mocks/**`), and test helpers. This represents approximately 64 % of the total Go source files in the repository (183 of 286 non-test files).
 
@@ -386,15 +386,15 @@ This KPI directly reflects the customer experience for the most common integrati
 
 | Component | Package(s) | Current coverage |
 |-----------|-----------|-----------------|
-| Operator | `pkg/reconciler` (FSM, apply, verify, delete, dependencies) | **18 %** |
-| Application Gateway | `internal/proxy`, `internal/csrf`, `internal/metadata`, `internal/authorization` | **~83 %** |
-| Compass Runtime Agent | `internal/compass`, `internal/kyma`, `internal/certificates`, `internal/secrets` | **~88 %** |
-| Connectivity Validator | `internal/validationproxy`, `internal/controller` | **~73 %** |
+| Operator | `pkg/reconciler` (FSM, apply, verify, delete, dependencies) | 18 % |
+| Application Gateway | `internal/proxy`, `internal/csrf`, `internal/metadata`, `internal/authorization` | ~83 % |
+| Compass Runtime Agent | `internal/compass`, `internal/kyma`, `internal/certificates`, `internal/secrets` | ~88 % |
+| Connectivity Validator | `internal/validationproxy`, `internal/controller` | ~73 % |
 
-The operator reconciler (`pkg/reconciler`) is the highest-risk gap: it is the control plane of the entire module, yet its current coverage is 18 %. The remaining three components are reasonably well covered at 73–88 %.
+The operator reconciler (`pkg/reconciler`) is the highest-risk gap: it is the control plane of the entire module, yet its current coverage is 18 %. The remaining three components are reasonably well covered at 73-88 %.
 
 **How it is measured:**
-- Source: `go test ./... -coverprofile cover.out` run per module root in CI on every pull request, excluding generated and mock packages via `-coverpkg` filters.
+- Source: `go test ./... -coverprofile cover.out` run per module root in CI on every pull request, excluding generated and mock packages using `-coverpkg` filters.
 - Coverage is reported per business-critical package and tracked over time.
 - The operator reconciler is tracked separately because of its disproportionate risk.
 
@@ -421,7 +421,7 @@ The test coverage gap in `pkg/reconciler` means that reconciliation failures, de
 
 ---
 
-### 6.2 Critical Open Bug Age
+### Critical Open Bug Age
 
 **Definition:** Number of days a bug labelled `priority/critical` or `priority/high` remains open without a fix merged.
 
@@ -446,7 +446,7 @@ Critical bugs left open degrade customer trust and operational stability. Withou
 
 ---
 
-### 6.3 Mean Time to Recovery (MTTR)
+### Mean Time to Recovery (MTTR)
 
 **Definition:** Average time from the point an incident is declared (or a critical alert fires) to the point the affected KPI returns within its normal threshold.
 
@@ -472,7 +472,7 @@ MTTR is the most direct measure of the team's ability to respond to production i
 
 ---
 
-## 7. Measurement Infrastructure
+## Measurement Infrastructure
 
 ### Data Sources
 
@@ -486,7 +486,7 @@ MTTR is the most direct measure of the team's ability to respond to production i
 
 ### Dashboard
 
-A shared Grafana dashboard should be maintained with:
+A shared Grafana dashboard must be maintained with the following:
 
 - One panel per KPI from the overview table (Section 1).
 - Traffic-light colour coding matching the warning/critical thresholds.
@@ -495,11 +495,11 @@ A shared Grafana dashboard should be maintained with:
 
 ### Alerting
 
-Prometheus alerting rules should be defined for all KPIs that can be measured in real time (sections 2–5). Alert severity should map to the warning/critical levels defined per KPI. Alerts should fire to the team's primary notification channel and page the on-call engineer for critical alerts.
+Prometheus alerting rules must be defined for all KPIs that can be measured in real time (sections 2-5). Alert severity must map to the warning/critical levels defined per KPI. Alerts must fire to the team's primary notification channel and page the on-call engineer for critical alerts.
 
 ---
 
-## 8. Review Process and Stakeholder Alignment
+## Review Process and Stakeholder Alignment
 
 ### Quarterly KPI Review
 
