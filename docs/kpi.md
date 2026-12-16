@@ -127,7 +127,7 @@ The Runtime Agent is responsible for automatically keeping external system regis
 - Because `NotAfter` and log events do not expose a durable attempt/result counter, this KPI is expressed as a risk count (number of at-risk certificates) rather than a percentage success rate.
 
 **Why it was chosen:**
-ACM uses mTLS as the primary security mechanism for trusted communication between external systems and Kyma. A missed certificate renewal causes the mTLS handshake to fail, which breaks all inbound event delivery. Because this failure is time-triggered and silent until expiry, it requires proactive monitoring. A failure here is almost always a P1 incident.
+ACM uses mutual TLS (mTLS) as the primary security mechanism for trusted communication between external systems and Kyma. A missed certificate renewal causes the mTLS handshake to fail, which breaks all inbound event delivery. Because this failure is time-triggered and silent until expiry, it requires proactive monitoring. A failure here is almost always a priority 1 (P1) incident.
 
 **Thresholds and action plan:**
 
