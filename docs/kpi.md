@@ -66,7 +66,7 @@ ACM sits on the critical path for every inbound event from external systems and 
 
 **Actions — Warning:** Identify the affected component and time window. Check pod events and logs for OOMKills, CrashLoops, or evictions. Review recent deployments or config changes and adjust resource limits or HPA settings if needed.
 
-**Actions — Critical:** Declare incident and page on-call engineer. Roll back the last deployment or config change if correlated. Scale up replicas manually if autoscaler is stuck. Post incident summary and create a follow-up task to prevent recurrence.
+**Actions — Critical:** Page on-call engineer. Roll back the last deployment or config change if correlated. Scale up replicas manually if autoscaler is stuck. Post incident summary and create a follow-up task to prevent recurrence.
 
 ## Performance KPIs
 
@@ -97,7 +97,7 @@ Application Gateway sits on every outbound call from a Kyma workload to an exter
 
 **Actions — Warning:** Check if a specific application or target system is causing tail latency by filtering on the `app_name` label. Inspect OAuth token cache hit rate and review HPA state for CPU/memory pressure.
 
-**Actions — Critical:** Declare incident. Isolate or rate-limit any single slow target dragging up the p99. Scale up gateway replicas and roll back any correlated recent deployment. Post incident summary.
+**Actions — Critical:** Isolate or rate-limit any single slow target dragging up the p99. Scale up gateway replicas and roll back any correlated recent deployment. Post incident summary.
 
 ### Application Gateway Error Rate
 
@@ -127,7 +127,7 @@ Errors from Application Gateway break outbound API calls from Kyma workloads. Un
 
 **Actions — Warning:** Check gateway logs for auth failures (OAuth, mTLS), DNS resolution errors, or connection timeouts. Verify the Application CR for the affected app has correct credentials.
 
-**Actions — Critical:** Declare incident. Determine whether errors are global (all apps) or isolated (one app/target). If global, check gateway pod health and restart if in bad state. If isolated, investigate the specific Application CR and its credentials secret.
+**Actions — Critical:** Determine whether errors are global (all apps) or isolated (one app/target). If global, check gateway pod health and restart if in bad state. If isolated, investigate the specific Application CR and its credentials secret.
 
 ### Application Connectivity Validator Error Rate
 
@@ -157,7 +157,7 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 
 **Actions — Warning:** Check validator logs for the certificate subject being rejected. Correlate with the CompassConnection CR sync status to determine whether a sync failure caused a stale certificate.
 
-**Actions — Critical:** Declare incident. Inspect the Certificate Secret in the cluster for corruption or unexpected updates. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
+**Actions — Critical:** Inspect the Certificate Secret in the cluster for corruption or unexpected updates. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
 
 ## Product Health KPIs
 
@@ -189,7 +189,7 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 **Actions — Warning:** Inspect ApplicationConnector CR status conditions and events. Check operator logs for the reconcile error — common causes are missing Istio CRDs, apply conflicts, or transient API server errors.
 
-**Actions — Critical:** Declare incident. Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
+**Actions — Critical:** Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
 
 ### Module Installation and Upgrade Success Rate
 
