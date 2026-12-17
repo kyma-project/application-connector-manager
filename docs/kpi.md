@@ -30,8 +30,7 @@ The table below gives a concise overview of all KPIs. The ID in each row links t
 | [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | Percentage of proxied requests returning ACM-origin 5xx responses over a 5-minute window | How reliably ACM forwards outbound calls without internal errors | Errors have immediate functional impact — a failed call means the customer's extension logic did not execute. |
 | [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | Percentage of inbound requests rejected by the Connectivity Validator due to certificate failure over a 5-minute window | How reliably ACM accepts legitimate inbound events from external systems | False rejections block event delivery silently; even a small unexpected rate warrants immediate investigation. |
 | [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | Percentage of ApplicationConnector CR reconciliation cycles completing without error over a 24-hour window | Whether the operator is reliably managing the full ACM component lifecycle | A failed reconciliation can leave the cluster running a misconfigured module, causing subtle customer-visible issues. |
-| [6](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | Percentage of ACM module installations and upgrades reaching `Ready` state within 15 minutes, tracked per release | Whether new ACM versions install and upgrade reliably | Installation failure is the customer's first experience with ACM — it blocks all value delivery and creates immediate support burden. |
-| [7](#test-coverage) | Test Coverage | Quality | Percentage of business-critical Go code covered by unit and integration tests, measured per component in CI | The team's ability to detect regressions before they reach production | Low coverage in the operator reconciler means bugs in provisioning, deletion, and error-recovery paths can ship silently. |
+| [6](#test-coverage) | Test Coverage | Quality | Percentage of business-critical Go code covered by unit and integration tests, measured per component in CI | The team's ability to detect regressions before they reach production | Low coverage in the operator reconciler means bugs in provisioning, deletion, and error-recovery paths can ship silently. |
 
 ## Reliability KPIs
 
@@ -190,38 +189,6 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 **Actions — Warning:** Inspect ApplicationConnector CR status conditions and events. Check operator logs for the reconcile error — common causes are missing Istio CRDs, apply conflicts, or transient API server errors.
 
 **Actions — Critical:** Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
-
-### Module Installation and Upgrade Success Rate
-
-**Definition:** Percentage of ACM module installations and upgrades (triggered using Kyma dashboard or lifecycle manager) that complete successfully, reaching `Ready` state, within 15 minutes.
-
-**How it is measured:**
-
-After each module enable or upgrade operation, poll the `ApplicationConnector` CR status until it reaches `Ready` or the 15-minute timeout expires:
-
-```bash
-kubectl wait applicationconnector/default \
-  --for=condition=Ready \
-  --timeout=15m \
-  -n kyma-system
-```
-
-Track the exit code per release version in CI. A non-zero exit code (timeout or error condition) counts as a failed installation. Success rate is reported as the fraction of passing runs across all installations of a given release.
-
-**Why it was chosen:**
-Installation and upgrade success is the first experience a customer has with ACM. A failed installation blocks any value delivery and creates immediate support burden. Tracking this across releases enables early detection of regressions introduced in the packaging, operator startup, or CRD migration path before they reach a large number of customers.
-
-**Thresholds:**
-
-| Level | Value | Meaning |
-|-------|-------|---------|
-| Target | ≥ 99 % | Module installs and upgrades reliably |
-| Warning | 95 – 99 % | Elevated failure rate; investigate before broader rollout |
-| Critical | < 95 %, or any failure on a production customer cluster | Release incident |
-
-**Actions — Warning:** Analyse which step fails (dependency check, apply, verify) and check whether a specific cluster configuration (Kubernetes version, Istio version) is the cause. Consider patching the release before broader rollout.
-
-**Actions — Critical:** Halt further rollout of the affected release, provide a hotfix or rollback path, and conduct a post-mortem.
 
 ## Code Quality and Maintenance KPIs
 
