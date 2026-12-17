@@ -19,20 +19,16 @@ The KPIs are designed to surface technical performance, reliability, scalability
 
 | # | KPI | Category | Target | Warning | Critical |
 |---|-----|----------|--------|---------|----------|
-| [2.1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
-| [2.2](#successful-ucl-sync-rate) | UCL Sync Success Rate | Reliability | ≥ 99 % | < 99 % | < 95 % |
-| [2.3](#certificate-renewal-risk) | Certificate Renewal Risk | Reliability | 0 at-risk certs | any cert < 14d without renewal | any cert < 7d without renewal |
-| [3.1](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
-| [3.2](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
-| [3.3](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| [4.1](#number-of-connected-external-systems-per-runtime) | Connected Systems per Runtime | Scalability | ≥ current baseline | None | regression |
-| [4.2](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
-| [5.1](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [5.2](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [5.3](#time-to-first-successful-integration) | Time to First Integration | Product Health | ≤ 10 min | > 10 min | > 20 min |
-| [6.1](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
-| [6.2](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
-| [6.3](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
+| [1.1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
+| [2.1](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
+| [2.2](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
+| [2.3](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
+| [3.1](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
+| [4.1](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [4.2](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [5.1](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
+| [5.2](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
+| [5.3](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
 ## Reliability KPIs
 
@@ -64,57 +60,6 @@ ACM sits on the critical path for every inbound event from external systems and 
 4. Scale up replicas manually if autoscaler is stuck.
 5. Post incident summary.
 6. Create follow-up task to prevent recurrence.
-
-### Successful UCL Sync Rate
-
-**Definition:** Percentage of Runtime Agent synchronization cycles that complete without error.
-
-**How it is measured:**
-- Source: Runtime Agent metrics (sync attempt counter vs. error counter) or CompassConnection custom resource (CR) status conditions.
-- Measured over a rolling 24-hour window.
-- A sync cycle is considered failed if the CompassConnection CR reaches `SynchronizationFailed` status.
-
-**Why it was chosen:**
-The Runtime Agent is responsible for automatically keeping external system registrations in sync with UCL. A high failure rate means new systems are not onboarded automatically, registered APIs are stale, or certificate data is not updated, all of which silently break customer integrations. This KPI measures the health of the automated integration path that most customers rely on.
-
-**Thresholds and action plan:**
-
-**Warning** — < 99 % over 24 h:
-1. Check CompassConnection CR status and events.
-2. Inspect CRA logs for network errors, auth failures, or UCL API timeouts.
-3. Verify UCL Director is reachable from the Kyma cluster.
-4. Alert team; monitor for improvement.
-
-**Critical** — < 95 % over 24 h, or 3 or more consecutive sync failures:
-1. Declare incident.
-2. Check UCL Director status (is the issue on ACM's side or UCL's side?).
-3. If UCL is healthy: collect CRA heap dump and restart the pod.
-4. If UCL is degraded: track UCL's incident.
-5. Post root-cause analysis.
-
-### Certificate Renewal Risk
-
-**Definition:** Number of managed certificates approaching expiry without a successful Runtime Agent renewal.
-
-**How it is measured:**
-- Source: CompassConnection CR status field `CertificateStatus.NotAfter` and renewal log events from CRA.
-- Alerting rule: trigger if a certificate with `NotAfter` within 7 days has not had a successful renewal attempt in the last 24 h.
-- Because `NotAfter` and log events do not expose a durable attempt/result counter, this KPI is expressed as a risk count (number of at-risk certificates) rather than a percentage success rate.
-
-**Why it was chosen:**
-ACM uses mutual TLS (mTLS) as the primary security mechanism for trusted communication between external systems and Kyma. A missed certificate renewal causes the mTLS handshake to fail, which breaks all inbound event delivery. Because this failure is time-triggered and silent until expiry, it requires proactive monitoring. A failure here is almost always a priority 1 (P1) incident.
-
-**Thresholds and action plan:**
-
-**Warning** — any certificate with fewer than 14 days validity and no successful renewal in 48 h:
-1. Check CRA logs for renewal errors.
-2. Verify UCL Connector is reachable.
-3. Manually trigger a reconnect if the automated path is stuck (see tutorial: reconnect-runtime-agent-with-compass).
-
-**Critical** — any certificate with fewer than 7 days validity and no successful renewal in 24 h:
-1. Declare incident immediately.
-2. Manually rotate certificate following the revocation and reconnect runbook.
-3. Conduct root-cause analysis after resolution.
 
 ## Performance KPIs
 
@@ -184,39 +129,14 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 
 **Warning** — rejection rate > 0.1 % over 5 min:
 1. Check validator logs for the certificate subject being rejected.
-2. Correlate with UCL sync status — a sync failure may have caused a stale certificate.
+2. Correlate with the CompassConnection CR sync status — a sync failure may have caused a stale certificate.
 
 **Critical** — rejection rate > 1 % over 5 min, or a known-good external system is consistently rejected:
 1. Declare incident.
 2. Inspect the Certificate Secret in the cluster — has the certificate been updated or corrupted?
-3. If a UCL sync recently ran, check if it overwrote the correct certificate with an incorrect one.
-4. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
+3. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
 
 ## Scalability KPIs
-
-### Number of Connected External Systems per Runtime
-
-**Definition:** The number of Application CRs successfully managed per Kyma runtime instance. Tracked as a distribution across all managed runtimes, not just a single value.
-
-**How it is measured:**
-- Source: Count of Application CRs in each cluster, collected using the Kubernetes API or a Prometheus gauge.
-- Reported as: median, p90, and maximum across all observed runtimes. Tracked over time to detect trend changes.
-
-**Why it was chosen:**
-One of ACM's core value propositions is that it scales to support many external systems per runtime without operator intervention. Tracking this KPI serves two purposes: (1) it validates that the module meets customer demand as adoption grows, and (2) regression in this metric (for example, Applications failing to be created or being unexpectedly deleted) is an early signal of a Runtime Agent or UCL sync issue.
-
-**Thresholds and action plan:**
-
-**Warning** — p90 count decreases by > 10 % month-over-month without a known cause:
-1. Check for UCL sync errors that may be causing Applications to be deleted.
-2. Check for operator reconciliation errors that prevent new Applications from being created.
-3. Investigate if customer offboarding accounts for the drop.
-
-**Critical** — any runtime loses > 20 % of its Applications in a single sync cycle:
-1. Declare incident.
-2. Immediately pause the CRA sync loop if possible (scale CRA to 0 replicas) to prevent further deletions.
-3. Inspect what the UCL Director returned in the last sync.
-4. Restore missing Application CRs from the last known good state or force a full UCL re-sync.
 
 ### Request Throughput Capacity
 
@@ -294,31 +214,6 @@ Installation and upgrade success is the first experience a customer has with ACM
 1. Halt further rollout of the affected release.
 2. Provide a hotfix or rollback path.
 3. Post-mortem required.
-
-### Time to First Successful Integration
-
-**Definition:** The elapsed time from when a new external system is registered in UCL until the first successful inbound event or outbound API call is confirmed - measured end-to-end.
-
-**How it is measured:**
-- Source: Measured in CI/CD integration tests that simulate a new UCL registration and track the timestamp of the first successful event delivery through ACM.
-- Reported as the median and p95 over all test runs in a release cycle.
-- Target: ≤ 10 minutes (driven by the Runtime Agent's sync interval).
-
-**Why it was chosen:**
-This KPI directly reflects the customer experience for the most common integration use case (automatic UCL-based onboarding). A long time-to-first-integration creates friction for customers onboarding new systems and undermines the "easy integration" value proposition of the module. It also catches regressions in the full integration path that unit tests cannot detect.
-
-**Thresholds and action plan:**
-
-**Warning** — p95 > 10 min in CI tests:
-1. Profile the integration flow: is the delay in UCL sync, Application CR creation, or event delivery?
-2. Check if Runtime Agent sync interval has been inadvertently increased.
-3. Check Eventing module latency if the delay is in event delivery.
-
-**Critical** — p95 > 20 min, or the integration test fails entirely:
-1. Block the release.
-2. Investigate each step of the integration pipeline.
-3. If the issue is in ACM: fix and re-run.
-4. If the issue is in UCL or Eventing: escalate to the owning team with reproduction steps.
 
 ## Code Quality and Maintenance KPIs
 
@@ -417,8 +312,8 @@ MTTR is the most direct measure of the team's ability to respond to production i
 | Source | Provides |
 |--------|---------|
 | Prometheus + custom ACM metrics | Gateway latency, error rates, throughput, reconcile counters |
-| Kubernetes API (CR status fields) | CompassConnection sync status, ApplicationConnector CR state |
-| CI/CD pipeline results | Install/upgrade success rate, test coverage, time-to-first-integration |
+| Kubernetes API (CR status fields) | ApplicationConnector CR state |
+| CI/CD pipeline results | Install/upgrade success rate, test coverage |
 | GitHub Issues | Bug age, incident count |
 | Incident tracking | MTTR |
 
