@@ -34,9 +34,18 @@ The KPIs are designed to surface technical performance, reliability, scalability
 **Definition:** Percentage of time all three core ACM components, Application Gateway (CAG), Application Connectivity Validator (CACV), and Compass Runtime Agent (CRA), have their target replica count available.
 
 **How it is measured:**
-- Source: Kubernetes Deployment `status.availableReplicas` vs. `spec.replicas`.
-- Aggregated over a rolling 30-day window.
-- Collected by a Prometheus recording rule; exposed on the team dashboard.
+
+```promql
+avg_over_time(
+  min(
+    kube_deployment_status_replicas_available{namespace="kyma-system",deployment=~"central-application-gateway|central-application-connectivity-validator|compass-runtime-agent"}
+    /
+    kube_deployment_spec_replicas{namespace="kyma-system",deployment=~"central-application-gateway|central-application-connectivity-validator|compass-runtime-agent"}
+  ) [30d:]
+) * 100
+```
+
+Yields the percentage of time all three deployments had full replica count. Alert fires when the value drops below 99.9 %.
 
 **Why it was chosen:**
 ACM sits on the critical path for every inbound event from external systems and every outbound API call from Kyma workloads. Any period of partial or full unavailability directly blocks customer extensions. This KPI is the single most visible indicator of whether the module is serving its purpose.
@@ -65,9 +74,14 @@ ACM sits on the critical path for every inbound event from external systems and 
 **Definition:** The 99th-percentile end-to-end proxied request latency observed by Application Gateway, measured from request receipt at the gateway until the response is forwarded back to the Kyma workload. This includes network and external target-system latency.
 
 **How it is measured:**
-- Source: Application Gateway Prometheus histogram `http_request_duration_seconds` (or equivalent).
-- Measured over a 5-minute rolling window.
-- Reported as daily p99 on the dashboard; alert on a 5-minute breach.
+
+```promql
+histogram_quantile(0.99,
+  rate(http_request_duration_seconds_bucket{namespace="kyma-system",app="central-application-gateway"}[5m])
+)
+```
+
+Reported as daily p99 on the dashboard; the alert fires when the value exceeds 500 ms for a sustained 5-minute window. Break down by `app_name` label to isolate slow external targets from gateway-internal issues.
 
 **Why it was chosen:**
 Application Gateway sits on every outbound call from a Kyma workload to an external API. High proxied latency degrades the responsiveness of every customer extension that calls external systems (S/4HANA, BTP services, third-party APIs). The p99 is chosen over average because tail latency directly affects the worst-case user experience. When the p99 spikes, filtering by `app_name` label will reveal whether the cause is a slow external target or a gateway-internal issue (for example, token-cache miss, connection pool exhaustion).
@@ -91,8 +105,15 @@ Application Gateway sits on every outbound call from a Kyma workload to an exter
 **Definition:** Percentage of proxied requests that result in a 5xx response code returned to the Kyma workload, excluding cases where the external target system itself responded with 5xx (which are rewritten to 502 with a `Target-System-Status` header).
 
 **How it is measured:**
-- Source: Application Gateway metrics counter, distinguishing ACM-origin 5xx from target-origin 5xx (using the `Target-System-Status` header presence).
-- Measured over a rolling 5-minute window.
+
+```promql
+sum(rate(http_requests_total{namespace="kyma-system",app="central-application-gateway",code=~"5..",origin="acm"}[5m]))
+/
+sum(rate(http_requests_total{namespace="kyma-system",app="central-application-gateway"}[5m]))
+* 100
+```
+
+The `origin="acm"` label distinguishes ACM-generated 5xx responses from target-system errors forwarded as 502 with a `Target-System-Status` header. The alert fires when the ratio exceeds 0.5 % over a 5-minute window.
 
 **Why it was chosen:**
 Errors from Application Gateway break outbound API calls from Kyma workloads. Unlike latency, errors have immediate functional impact - a failed call means the customer's extension logic did not execute. Distinguishing ACM-origin errors from target errors is critical so the team knows whether to act or to communicate to the customer that the issue is on the external system side.
@@ -115,9 +136,15 @@ Errors from Application Gateway break outbound API calls from Kyma workloads. Un
 **Definition:** Percentage of inbound requests from external systems rejected by the Application Connectivity Validator due to certificate validation failure.
 
 **How it is measured:**
-- Source: Connectivity Validator metrics or Istio access logs filtered to rejection responses from the validator.
-- Measured over a rolling 5-minute window.
-- Expected baseline: near zero under normal operation (valid external systems always present valid certs).
+
+```promql
+sum(rate(http_requests_total{namespace="kyma-system",app="central-application-connectivity-validator",code=~"4.."}[5m]))
+/
+sum(rate(http_requests_total{namespace="kyma-system",app="central-application-connectivity-validator"}[5m]))
+* 100
+```
+
+4xx responses from the validator represent certificate rejections. The alert fires when the ratio exceeds 0.1 % over a 5-minute window. Expected baseline is near zero under normal operation.
 
 **Why it was chosen:**
 The validator is the security gatekeeper for all inbound event traffic. A high rejection rate indicates either a security attack (spoofed requests), a misconfiguration, or a certificate expiry/mismatch on the external system side. Because false rejections block legitimate event delivery, even a small unexpected increase warrants investigation.
@@ -140,9 +167,15 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 **Definition:** Percentage of ApplicationConnector CR reconciliation cycles that complete without error, as recorded in the CR status.
 
 **How it is measured:**
-- Source: Monotonic operator counters for completed reconciliation cycles, labelled by outcome (`success` or `error`); calculate the rate from counter increases over the measurement window. These counters must be exported as Prometheus metrics by the operator.
-- The ApplicationConnector CR `.status.state` field alone cannot be used. It is overwritten on each reconcile and exposes neither the number nor the outcome of individual cycles. Polling it would miscount a persistent error state as repeated failures.
-- Measured over a rolling 24-hour window.
+
+```promql
+sum(rate(acm_reconcile_total{namespace="kyma-system",controller="applicationconnector",result="success"}[24h]))
+/
+sum(rate(acm_reconcile_total{namespace="kyma-system",controller="applicationconnector"}[24h]))
+* 100
+```
+
+The operator must export a `acm_reconcile_total` counter labelled by `result` (`success` or `error`). The `ApplicationConnector` CR `.status.state` field alone is not sufficient — it is overwritten on each reconcile and cannot distinguish individual cycle outcomes.
 
 **Why it was chosen:**
 The ACM Kubernetes operator is responsible for the full lifecycle of all module components. A failed reconciliation means the cluster may be running a misconfigured or partially deployed module, which can cause subtle, hard-to-diagnose issues for customers. Since the operator is the control plane of ACM, its health directly determines the reliability of everything else.
@@ -167,9 +200,17 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 **Definition:** Percentage of ACM module installations and upgrades (triggered using Kyma dashboard or lifecycle manager) that complete successfully, reaching `Ready` state, within 15 minutes.
 
 **How it is measured:**
-- Source: ApplicationConnector CR status after a module enable/upgrade operation — the operator sets the CR status to `Ready` once all components are healthy.
-- Measuring the elapsed time from enable to `Ready` requires code changes to record a precise `enabledAt` timestamp in the CR status; until that instrumentation is in place, time-to-ready cannot be measured automatically.
-- Tracked per release version.
+
+After each module enable or upgrade operation, poll the `ApplicationConnector` CR status until it reaches `Ready` or the 15-minute timeout expires:
+
+```bash
+kubectl wait applicationconnector/default \
+  --for=condition=Ready \
+  --timeout=15m \
+  -n kyma-system
+```
+
+Track the exit code per release version in CI. A non-zero exit code (timeout or error condition) counts as a failed installation. Success rate is reported as the fraction of passing runs across all installations of a given release.
 
 **Why it was chosen:**
 Installation and upgrade success is the first experience a customer has with ACM. A failed installation blocks any value delivery and creates immediate support burden. Tracking this across releases enables early detection of regressions introduced in the packaging, operator startup, or CRD migration path before they reach a large number of customers.
@@ -204,9 +245,18 @@ The following table lists the business-critical packages and their current cover
 The operator reconciler (`pkg/reconciler`) is the highest-risk gap: it is the control plane of the entire module, yet its current coverage is 18 %. The remaining three components are reasonably well covered at 73-88 %.
 
 **How it is measured:**
-- Source: `go test ./... -coverprofile cover.out` run per module root in CI on every pull request, excluding generated and mock packages using `-coverpkg` filters.
-- Coverage is reported per business-critical package and tracked over time.
-- The operator reconciler is tracked separately because of its disproportionate risk.
+
+Run per component root in CI on every pull request, excluding generated and mock packages:
+
+```bash
+go test ./... \
+  -coverpkg=$(go list ./... | grep -Ev 'zz_generated|pkg/client|/mocks' | tr '\n' ',') \
+  -coverprofile cover.out
+
+go tool cover -func cover.out
+```
+
+Coverage is reported per business-critical package. The operator reconciler (`pkg/reconciler`) is tracked separately because of its disproportionate risk.
 
 **Why it was chosen:**
 The test coverage gap in `pkg/reconciler` means that reconciliation failures, deletion errors, and dependency check regressions can ship silently — these are the exact paths most likely to cause customer-visible outages. The KPI targets are set relative to what is achievable and meaningful for each component, not as a single aggregate that would allow the critical operator gap to hide behind healthy component scores.
