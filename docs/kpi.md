@@ -52,20 +52,9 @@ ACM sits on the critical path for every inbound event from external systems and 
 
 **Thresholds and action plan:**
 
-**Warning** — < 99.9 % in a 30-day window:
-1. Identify the affected component and the time window.
-2. Check pod events and logs for OOMKills, CrashLoops, or evictions.
-3. Review recent deployments or config changes.
-4. Adjust resource limits or HPA settings if needed.
-5. Notify the team at the next standup.
+**Warning** — < 99.9 % in a 30-day window: Identify the affected component and time window. Check pod events and logs for OOMKills, CrashLoops, or evictions. Review recent deployments or config changes and adjust resource limits or HPA settings if needed.
 
-**Critical** — < 99.5 % in a 30-day window, or any 5-minute outage of all replicas of a component:
-1. Declare incident.
-2. Page on-call engineer.
-3. Roll back the last deployment or config change if applicable.
-4. Scale up replicas manually if autoscaler is stuck.
-5. Post incident summary.
-6. Create follow-up task to prevent recurrence.
+**Critical** — < 99.5 % in a 30-day window, or any 5-minute outage of all replicas of a component: Declare incident and page on-call engineer. Roll back the last deployment or config change if correlated. Scale up replicas manually if autoscaler is stuck. Post incident summary and create a follow-up task to prevent recurrence.
 
 ## Performance KPIs
 
@@ -88,17 +77,9 @@ Application Gateway sits on every outbound call from a Kyma workload to an exter
 
 **Thresholds and action plan:**
 
-**Warning** — p99 > 500 ms sustained for 5 min:
-1. Check if a specific application or target system is causing the tail latency (filter by `app_name` label).
-2. Inspect OAuth token cache hit rate — a miss forces an extra round-trip.
-3. Review HPA state: is the gateway under CPU/memory pressure?
+**Warning** — p99 > 500 ms sustained for 5 min: Check if a specific application or target system is causing tail latency by filtering on the `app_name` label. Inspect OAuth token cache hit rate and review HPA state for CPU/memory pressure.
 
-**Critical** — p99 > 1 000 ms sustained for 5 min:
-1. Declare incident.
-2. Immediately check if a single slow target is dragging up the p99 — if so, consider rate-limiting or isolating it.
-3. Scale up gateway replicas.
-4. If a recent deployment is correlated, roll back.
-5. Post incident summary.
+**Critical** — p99 > 1 000 ms sustained for 5 min: Declare incident. Isolate or rate-limit any single slow target dragging up the p99. Scale up gateway replicas and roll back any correlated recent deployment. Post incident summary.
 
 ### Application Gateway Error Rate
 
@@ -120,16 +101,9 @@ Errors from Application Gateway break outbound API calls from Kyma workloads. Un
 
 **Thresholds and action plan:**
 
-**Warning** — ACM-origin error rate > 0.5 % over 5 min:
-1. Check gateway logs for auth failures (OAuth, mTLS), DNS resolution errors, or connection timeouts.
-2. Verify the Application CR for the affected app has correct credentials.
-3. Alert team.
+**Warning** — ACM-origin error rate > 0.5 % over 5 min: Check gateway logs for auth failures (OAuth, mTLS), DNS resolution errors, or connection timeouts. Verify the Application CR for the affected app has correct credentials.
 
-**Critical** — ACM-origin error rate > 2 % over 5 min:
-1. Declare incident.
-2. Determine if errors are global (all apps) or isolated (one app/target).
-3. If global: check gateway pod health, restart if in bad state.
-4. If isolated: investigate the specific Application CR and its credentials secret.
+**Critical** — ACM-origin error rate > 2 % over 5 min: Declare incident. Determine whether errors are global (all apps) or isolated (one app/target). If global, check gateway pod health and restart if in bad state. If isolated, investigate the specific Application CR and its credentials secret.
 
 ### Application Connectivity Validator Error Rate
 
@@ -151,14 +125,9 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 
 **Thresholds and action plan:**
 
-**Warning** — rejection rate > 0.1 % over 5 min:
-1. Check validator logs for the certificate subject being rejected.
-2. Correlate with the CompassConnection CR sync status — a sync failure may have caused a stale certificate.
+**Warning** — rejection rate > 0.1 % over 5 min: Check validator logs for the certificate subject being rejected. Correlate with the CompassConnection CR sync status to determine whether a sync failure caused a stale certificate.
 
-**Critical** — rejection rate > 1 % over 5 min, or a known-good external system is consistently rejected:
-1. Declare incident.
-2. Inspect the Certificate Secret in the cluster — has the certificate been updated or corrupted?
-3. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
+**Critical** — rejection rate > 1 % over 5 min, or a known-good external system is consistently rejected: Declare incident. Inspect the Certificate Secret in the cluster for corruption or unexpected updates. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
 
 ## Product Health KPIs
 
@@ -182,18 +151,9 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 **Thresholds and action plan:**
 
-**Warning** — success rate < 99 % over 24 h:
-1. Inspect ApplicationConnector CR status conditions and events.
-2. Check operator logs for the reconcile error.
-3. Common causes: missing Istio CRDs (dependency check), apply conflicts, transient API server errors.
-4. Verify all dependency components (Istio) are healthy.
+**Warning** — success rate < 99 % over 24 h: Inspect ApplicationConnector CR status conditions and events. Check operator logs for the reconcile error — common causes are missing Istio CRDs, apply conflicts, or transient API server errors.
 
-**Critical** — success rate < 95 % over 24 h, or a CR is stuck in `Error` state for > 30 min:
-1. Declare incident.
-2. Collect operator logs and CR status snapshot.
-3. If caused by a bad deployment: roll back.
-4. If caused by a broken CR state: delete and recreate the ApplicationConnector CR (last resort, document impact first).
-5. Post root-cause analysis.
+**Critical** — success rate < 95 % over 24 h, or a CR is stuck in `Error` state for > 30 min: Declare incident. Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
 
 ### Module Installation and Upgrade Success Rate
 
@@ -217,15 +177,9 @@ Installation and upgrade success is the first experience a customer has with ACM
 
 **Thresholds and action plan:**
 
-**Warning** — < 99 % success rate across installations of a given release:
-1. Analyse which step fails (dependency check, apply, verify).
-2. Check if a specific cluster configuration (Kubernetes version, Istio version) is causing failures.
-3. Consider patching the release before broader rollout.
+**Warning** — < 99 % success rate across installations of a given release: Analyse which step fails (dependency check, apply, verify) and check whether a specific cluster configuration (Kubernetes version, Istio version) is the cause. Consider patching the release before broader rollout.
 
-**Critical** — < 95 % success rate, or installation/upgrade failure confirmed on a production customer cluster:
-1. Halt further rollout of the affected release.
-2. Provide a hotfix or rollback path.
-3. Post-mortem required.
+**Critical** — < 95 % success rate, or installation/upgrade failure confirmed on a production customer cluster: Halt further rollout of the affected release, provide a hotfix or rollback path, and conduct a post-mortem.
 
 ## Code Quality and Maintenance KPIs
 
@@ -263,21 +217,13 @@ The test coverage gap in `pkg/reconciler` means that reconciliation failures, de
 
 **Thresholds and action plan:**
 
-**Warning — operator reconciler** (`pkg/reconciler`) coverage drops below 60 %:
-1. Review recent PRs that removed or skipped tests in the reconciler.
-2. Prioritise coverage of: error recovery (deploy fails / patch fails), deletion / finalizer cleanup, `sFnCheckDependencies`, the update path after CR is already `Ready`, and Compass runtime agent scale-down when its secret is deleted.
+**Warning — operator reconciler** (`pkg/reconciler`) coverage drops below 60 %: Review recent PRs that removed or skipped tests. Focus new tests on error recovery, deletion/finalizer cleanup, `sFnCheckDependencies`, the update path after CR is `Ready`, and CRA scale-down when its secret is deleted.
 
-**Warning — components** (Gateway, CRA, Validator) coverage drops below 75 % in any business-critical package:
-1. Identify which package regressed and which PR caused it.
-2. Add missing tests before merging the next feature touching that package.
+**Warning — components** (Gateway, CRA, Validator) any business-critical package drops below 75 %: Identify which package regressed and add missing tests before merging the next feature touching that package.
 
-**Critical — operator reconciler** coverage drops below 40 %:
-1. Freeze new feature work in the operator until coverage is restored to at least 60 %.
-2. Treat as a quality incident — add recovery tasks to the team's sprint with explicit owners.
+**Critical — operator reconciler** coverage drops below 40 %: Freeze new feature work in the operator until coverage is restored to at least 60 %. Treat as a quality incident with explicit sprint owners.
 
-**Critical — any component** coverage drops below 60 %:
-1. Identify and resolve the largest uncovered blocks before the next release.
-2. Escalate to team lead if the regression cannot be addressed within one sprint.
+**Critical — any component** coverage drops below 60 %: Identify and resolve the largest uncovered blocks before the next release. Escalate to team lead if not addressable within one sprint.
 
 ## Measurement Infrastructure
 
