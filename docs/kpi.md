@@ -23,12 +23,11 @@ The KPIs are designed to surface technical performance, reliability, scalability
 | [2](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
 | [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
 | [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| [5](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
-| [6](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [7](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [8](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
-| [9](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
-| [10](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
+| [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [6](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [7](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
+| [8](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
+| [9](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
 ## Reliability KPIs
 
@@ -135,32 +134,6 @@ The validator is the security gatekeeper for all inbound event traffic. A high r
 1. Declare incident.
 2. Inspect the Certificate Secret in the cluster — has the certificate been updated or corrupted?
 3. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
-
-## Scalability KPIs
-
-### Request Throughput Capacity
-
-**Definition:** Maximum sustainable requests per second across Application Gateway (outbound) and Application Connectivity Validator (inbound) under a fixed load-test profile while meeting the latency and error-rate targets defined in [Application Gateway Latency (P99)](#application-gateway-latency-p99) and [Application Gateway Error Rate](#application-gateway-error-rate).
-
-**How it is measured:**
-- Source: Load-test results run against a reference cluster configuration on each release (for example, using k6 or a similar tool at a fixed concurrency level).
-- Production Prometheus rate metrics are collected as a traffic signal only — they are not used for lower-bound health alerts.
-- Reported as: sustainable requests per second (RPS) at the defined load profile per release, tracked over time for regression.
-
-**Why it was chosen:**
-Throughput capacity establishes the performance envelope of the module under controlled conditions. Using live production traffic for lower-bound alerts would cause false positives during legitimately low-traffic periods. A load-test-derived capacity metric instead catches genuine regressions (for example, a new version that degrades under load) without false alerts during quiet periods. An unexpected drop in capacity between releases signals a performance regression requiring investigation before broader rollout.
-
-**Thresholds and action plan:**
-
-**Warning** — capacity drops by > 20 % vs. the previous release under the same load profile:
-1. Profile the regression: is the bottleneck CPU, memory, or network?
-2. Check if recent code changes to CAG or CACV affected the hot path.
-3. Investigate HPA settings — confirm they are not limiting scale-out.
-
-**Critical** — capacity drops by > 40 % vs. the previous release, or load-test fails to complete:
-1. Block the release.
-2. Identify the commit(s) responsible for the regression.
-3. Fix and re-run the load test before re-staging the release.
 
 ## Product Health KPIs
 
