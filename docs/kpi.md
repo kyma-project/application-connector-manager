@@ -19,16 +19,16 @@ The KPIs are designed to surface technical performance, reliability, scalability
 
 | # | KPI | Category | Target | Warning | Critical |
 |---|-----|----------|--------|---------|----------|
-| [1.1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
-| [2.1](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
-| [2.2](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
-| [2.3](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| [3.1](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
-| [4.1](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [4.2](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [5.1](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
-| [5.2](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
-| [5.3](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
+| [1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
+| [2](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
+| [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
+| [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
+| [5](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
+| [6](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [7](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [8](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
+| [9](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
+| [10](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
 ## Reliability KPIs
 
