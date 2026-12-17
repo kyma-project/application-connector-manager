@@ -26,8 +26,6 @@ The KPIs are designed to surface technical performance, reliability, scalability
 | [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
 | [6](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
 | [7](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
-| [8](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
-| [9](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
 ## Reliability KPIs
 
@@ -231,53 +229,6 @@ The test coverage gap in `pkg/reconciler` means that reconciliation failures, de
 1. Identify and resolve the largest uncovered blocks before the next release.
 2. Escalate to team lead if the regression cannot be addressed within one sprint.
 
-### Critical Open Bug Age
-
-**Definition:** Number of days a bug labelled `priority/critical` or `priority/high` remains open without a fix merged.
-
-**How it is measured:**
-- Source: GitHub Issues with the relevant priority labels in this repository.
-- Measured as: age in days from issue creation to PR merge or issue close.
-- Reported as median and maximum open age on the weekly team review.
-
-**Why it was chosen:**
-Critical bugs left open degrade customer trust and operational stability. Without an explicit KPI, high-priority bugs can accumulate behind feature work. This KPI enforces accountability and ensures that the team maintains a healthy bug backlog.
-
-**Thresholds and action plan:**
-
-**Warning** — any critical/high bug open for > 5 business days:
-1. Assign the bug to a specific engineer at the next standup.
-2. Break the fix into a minimally scoped PR to avoid stalling.
-
-**Critical** — any critical bug open for > 10 business days:
-1. Escalate to team lead.
-2. Re-evaluate whether the bug's priority label is accurate — if it truly is critical, it displaces sprint work.
-3. Document the blocker explicitly if external dependency.
-
-### Mean Time to Recovery (MTTR)
-
-**Definition:** Average time from the point an incident is declared (or a critical alert fires) to the point the affected KPI returns within its normal threshold.
-
-**How it is measured:**
-- Source: Incident records (GitHub Issues tagged `incident` or equivalent tracking system).
-- Measured from the timestamp of the first alert or incident declaration to the timestamp of resolution confirmed.
-- Reported as a rolling 90-day average.
-
-**Why it was chosen:**
-MTTR is the most direct measure of the team's ability to respond to production issues. A high MTTR amplifies the customer impact of every incident. It also drives investment decisions: if MTTR is high, the team may need better runbooks, on-call tooling, or more automated recovery mechanisms.
-
-**Thresholds and action plan:**
-
-**Warning** — 90-day average MTTR > 4 h:
-1. Review the last 3 incidents: which step took the most time?
-2. If diagnosis was slow: invest in better dashboards, alerting context, or runbooks.
-3. If remediation was slow: identify which manual steps could be automated or pre-approved.
-
-**Critical** — 90-day average MTTR > 8 h, or a single incident with MTTR > 24 h:
-1. Hold a dedicated retrospective.
-2. Identify systemic gaps: missing runbook, insufficient alerting, unclear on-call responsibility, or external dependency.
-3. Create follow-up tasks with owners and due dates.
-
 ## Measurement Infrastructure
 
 ### Data Sources
@@ -287,8 +238,6 @@ MTTR is the most direct measure of the team's ability to respond to production i
 | Prometheus + custom ACM metrics | Gateway latency, error rates, throughput, reconcile counters |
 | Kubernetes API (CR status fields) | ApplicationConnector CR state |
 | CI/CD pipeline results | Install/upgrade success rate, test coverage |
-| GitHub Issues | Bug age, incident count |
-| Incident tracking | MTTR |
 
 ### Dashboard
 
