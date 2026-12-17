@@ -17,15 +17,21 @@ The KPIs are designed to surface technical performance, reliability, scalability
 
 ## KPI Overview
 
-| # | KPI | Category | Target | Warning | Critical |
-|---|-----|----------|--------|---------|----------|
-| [1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
-| [2](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
-| [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
-| [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [6](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| [7](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
+The table below gives a concise overview of all KPIs. The ID in each row links to the full definition, thresholds, and action plans in the sections below.
+
+- **What is measured** — the technical signal being tracked.
+- **What it represents** — the operational or product-level meaning of that signal.
+- **Business value** — why this matters from a customer and business perspective.
+
+| ID | KPI Name | Category | What is measured | What it represents | Business value |
+|----|----------|----------|------------------|--------------------|----------------|
+| [1](#module-availability) | Module Availability | Reliability | Percentage of time all three ACM deployments (CAG, CACV, CRA) have their full replica count available | Whether the module's core components are up and serving traffic | ACM sits on the critical path for every inbound event and outbound API call. Any unavailability directly blocks customer extensions. |
+| [2](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | p99 end-to-end proxied request latency at Application Gateway over a 5-minute window | How fast ACM forwards outbound calls from Kyma workloads to external APIs | Tail latency directly affects the worst-case user experience for every customer extension that calls external systems. |
+| [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | Percentage of proxied requests returning ACM-origin 5xx responses over a 5-minute window | How reliably ACM forwards outbound calls without internal errors | Errors have immediate functional impact — a failed call means the customer's extension logic did not execute. |
+| [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | Percentage of inbound requests rejected by the Connectivity Validator due to certificate failure over a 5-minute window | How reliably ACM accepts legitimate inbound events from external systems | False rejections block event delivery silently; even a small unexpected rate warrants immediate investigation. |
+| [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | Percentage of ApplicationConnector CR reconciliation cycles completing without error over a 24-hour window | Whether the operator is reliably managing the full ACM component lifecycle | A failed reconciliation can leave the cluster running a misconfigured module, causing subtle customer-visible issues. |
+| [6](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | Percentage of ACM module installations and upgrades reaching `Ready` state within 15 minutes, tracked per release | Whether new ACM versions install and upgrade reliably | Installation failure is the customer's first experience with ACM — it blocks all value delivery and creates immediate support burden. |
+| [7](#test-coverage) | Test Coverage | Quality | Percentage of business-critical Go code covered by unit and integration tests, measured per component in CI | The team's ability to detect regressions before they reach production | Low coverage in the operator reconciler means bugs in provisioning, deletion, and error-recovery paths can ship silently. |
 
 ## Reliability KPIs
 
@@ -50,11 +56,17 @@ Yields the percentage of time all three deployments had full replica count. Aler
 **Why it was chosen:**
 ACM sits on the critical path for every inbound event from external systems and every outbound API call from Kyma workloads. Any period of partial or full unavailability directly blocks customer extensions. This KPI is the single most visible indicator of whether the module is serving its purpose.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — < 99.9 % in a 30-day window: Identify the affected component and time window. Check pod events and logs for OOMKills, CrashLoops, or evictions. Review recent deployments or config changes and adjust resource limits or HPA settings if needed.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≥ 99.9 % | All components fully available |
+| Warning | 99.5 – 99.9 % | Degraded availability; investigate before it widens |
+| Critical | < 99.5 %, or any 5-minute full outage of one component | Active availability incident |
 
-**Critical** — < 99.5 % in a 30-day window, or any 5-minute outage of all replicas of a component: Declare incident and page on-call engineer. Roll back the last deployment or config change if correlated. Scale up replicas manually if autoscaler is stuck. Post incident summary and create a follow-up task to prevent recurrence.
+**Actions — Warning:** Identify the affected component and time window. Check pod events and logs for OOMKills, CrashLoops, or evictions. Review recent deployments or config changes and adjust resource limits or HPA settings if needed.
+
+**Actions — Critical:** Declare incident and page on-call engineer. Roll back the last deployment or config change if correlated. Scale up replicas manually if autoscaler is stuck. Post incident summary and create a follow-up task to prevent recurrence.
 
 ## Performance KPIs
 
@@ -75,11 +87,17 @@ Reported as daily p99 on the dashboard; the alert fires when the value exceeds 5
 **Why it was chosen:**
 Application Gateway sits on every outbound call from a Kyma workload to an external API. High proxied latency degrades the responsiveness of every customer extension that calls external systems (S/4HANA, BTP services, third-party APIs). The p99 is chosen over average because tail latency directly affects the worst-case user experience. When the p99 spikes, filtering by `app_name` label will reveal whether the cause is a slow external target or a gateway-internal issue (for example, token-cache miss, connection pool exhaustion).
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — p99 > 500 ms sustained for 5 min: Check if a specific application or target system is causing tail latency by filtering on the `app_name` label. Inspect OAuth token cache hit rate and review HPA state for CPU/memory pressure.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≤ 500 ms | Acceptable tail latency |
+| Warning | 500 ms – 1 000 ms | Elevated latency; investigate before customer impact widens |
+| Critical | > 1 000 ms | Tail latency incident; immediate action required |
 
-**Critical** — p99 > 1 000 ms sustained for 5 min: Declare incident. Isolate or rate-limit any single slow target dragging up the p99. Scale up gateway replicas and roll back any correlated recent deployment. Post incident summary.
+**Actions — Warning:** Check if a specific application or target system is causing tail latency by filtering on the `app_name` label. Inspect OAuth token cache hit rate and review HPA state for CPU/memory pressure.
+
+**Actions — Critical:** Declare incident. Isolate or rate-limit any single slow target dragging up the p99. Scale up gateway replicas and roll back any correlated recent deployment. Post incident summary.
 
 ### Application Gateway Error Rate
 
@@ -99,11 +117,17 @@ The `origin="acm"` label distinguishes ACM-generated 5xx responses from target-s
 **Why it was chosen:**
 Errors from Application Gateway break outbound API calls from Kyma workloads. Unlike latency, errors have immediate functional impact - a failed call means the customer's extension logic did not execute. Distinguishing ACM-origin errors from target errors is critical so the team knows whether to act or to communicate to the customer that the issue is on the external system side.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — ACM-origin error rate > 0.5 % over 5 min: Check gateway logs for auth failures (OAuth, mTLS), DNS resolution errors, or connection timeouts. Verify the Application CR for the affected app has correct credentials.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≤ 0.5 % | Gateway functioning correctly |
+| Warning | 0.5 – 2 % | Elevated ACM-origin errors; investigate root cause |
+| Critical | > 2 % | Systemic gateway failure; incident |
 
-**Critical** — ACM-origin error rate > 2 % over 5 min: Declare incident. Determine whether errors are global (all apps) or isolated (one app/target). If global, check gateway pod health and restart if in bad state. If isolated, investigate the specific Application CR and its credentials secret.
+**Actions — Warning:** Check gateway logs for auth failures (OAuth, mTLS), DNS resolution errors, or connection timeouts. Verify the Application CR for the affected app has correct credentials.
+
+**Actions — Critical:** Declare incident. Determine whether errors are global (all apps) or isolated (one app/target). If global, check gateway pod health and restart if in bad state. If isolated, investigate the specific Application CR and its credentials secret.
 
 ### Application Connectivity Validator Error Rate
 
@@ -123,11 +147,17 @@ sum(rate(http_requests_total{namespace="kyma-system",app="central-application-co
 **Why it was chosen:**
 The validator is the security gatekeeper for all inbound event traffic. A high rejection rate indicates either a security attack (spoofed requests), a misconfiguration, or a certificate expiry/mismatch on the external system side. Because false rejections block legitimate event delivery, even a small unexpected increase warrants investigation.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — rejection rate > 0.1 % over 5 min: Check validator logs for the certificate subject being rejected. Correlate with the CompassConnection CR sync status to determine whether a sync failure caused a stale certificate.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≤ 0.1 % | Only invalid certificates rejected |
+| Warning | 0.1 – 1 % | Unexpected rejections; investigate certificate or config issue |
+| Critical | > 1 %, or a known-good external system consistently rejected | Active inbound traffic incident |
 
-**Critical** — rejection rate > 1 % over 5 min, or a known-good external system is consistently rejected: Declare incident. Inspect the Certificate Secret in the cluster for corruption or unexpected updates. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
+**Actions — Warning:** Check validator logs for the certificate subject being rejected. Correlate with the CompassConnection CR sync status to determine whether a sync failure caused a stale certificate.
+
+**Actions — Critical:** Declare incident. Inspect the Certificate Secret in the cluster for corruption or unexpected updates. If the certificate looks correct, check Istio Gateway configuration for mTLS policy changes.
 
 ## Product Health KPIs
 
@@ -149,11 +179,17 @@ The operator must export a `acm_reconcile_total` counter labelled by `result` (`
 **Why it was chosen:**
 The ACM Kubernetes operator is responsible for the full lifecycle of all module components. A failed reconciliation means the cluster may be running a misconfigured or partially deployed module, which can cause subtle, hard-to-diagnose issues for customers. Since the operator is the control plane of ACM, its health directly determines the reliability of everything else.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — success rate < 99 % over 24 h: Inspect ApplicationConnector CR status conditions and events. Check operator logs for the reconcile error — common causes are missing Istio CRDs, apply conflicts, or transient API server errors.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≥ 99 % | Operator reliably managing all components |
+| Warning | 95 – 99 % | Elevated reconcile failures; investigate before they compound |
+| Critical | < 95 %, or any CR stuck in `Error` state for > 30 min | Operator incident |
 
-**Critical** — success rate < 95 % over 24 h, or a CR is stuck in `Error` state for > 30 min: Declare incident. Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
+**Actions — Warning:** Inspect ApplicationConnector CR status conditions and events. Check operator logs for the reconcile error — common causes are missing Istio CRDs, apply conflicts, or transient API server errors.
+
+**Actions — Critical:** Declare incident. Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
 
 ### Module Installation and Upgrade Success Rate
 
@@ -175,11 +211,17 @@ Track the exit code per release version in CI. A non-zero exit code (timeout or 
 **Why it was chosen:**
 Installation and upgrade success is the first experience a customer has with ACM. A failed installation blocks any value delivery and creates immediate support burden. Tracking this across releases enables early detection of regressions introduced in the packaging, operator startup, or CRD migration path before they reach a large number of customers.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning** — < 99 % success rate across installations of a given release: Analyse which step fails (dependency check, apply, verify) and check whether a specific cluster configuration (Kubernetes version, Istio version) is the cause. Consider patching the release before broader rollout.
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | ≥ 99 % | Module installs and upgrades reliably |
+| Warning | 95 – 99 % | Elevated failure rate; investigate before broader rollout |
+| Critical | < 95 %, or any failure on a production customer cluster | Release incident |
 
-**Critical** — < 95 % success rate, or installation/upgrade failure confirmed on a production customer cluster: Halt further rollout of the affected release, provide a hotfix or rollback path, and conduct a post-mortem.
+**Actions — Warning:** Analyse which step fails (dependency check, apply, verify) and check whether a specific cluster configuration (Kubernetes version, Istio version) is the cause. Consider patching the release before broader rollout.
+
+**Actions — Critical:** Halt further rollout of the affected release, provide a hotfix or rollback path, and conduct a post-mortem.
 
 ## Code Quality and Maintenance KPIs
 
@@ -215,15 +257,21 @@ Coverage is reported per business-critical package. The operator reconciler (`pk
 **Why it was chosen:**
 The test coverage gap in `pkg/reconciler` means that reconciliation failures, deletion errors, and dependency check regressions can ship silently — these are the exact paths most likely to cause customer-visible outages. The KPI targets are set relative to what is achievable and meaningful for each component, not as a single aggregate that would allow the critical operator gap to hide behind healthy component scores.
 
-**Thresholds and action plan:**
+**Thresholds:**
 
-**Warning — operator reconciler** (`pkg/reconciler`) coverage drops below 60 %: Review recent PRs that removed or skipped tests. Focus new tests on error recovery, deletion/finalizer cleanup, `sFnCheckDependencies`, the update path after CR is `Ready`, and CRA scale-down when its secret is deleted.
+| Level | Operator reconciler (`pkg/reconciler`) | Components (Gateway, CRA, Validator) |
+|-------|----------------------------------------|--------------------------------------|
+| Target | ≥ 60 % | ≥ 75 % per business-critical package |
+| Warning | 40 – 60 % | 60 – 75 % in any package |
+| Critical | < 40 % | < 60 % in any package |
 
-**Warning — components** (Gateway, CRA, Validator) any business-critical package drops below 75 %: Identify which package regressed and add missing tests before merging the next feature touching that package.
+**Actions — Warning (operator reconciler):** Review recent PRs that removed or skipped tests. Focus new tests on error recovery, deletion/finalizer cleanup, `sFnCheckDependencies`, the update path after CR is `Ready`, and CRA scale-down when its secret is deleted.
 
-**Critical — operator reconciler** coverage drops below 40 %: Freeze new feature work in the operator until coverage is restored to at least 60 %. Treat as a quality incident with explicit sprint owners.
+**Actions — Warning (components):** Identify which package regressed and add missing tests before merging the next feature touching that package.
 
-**Critical — any component** coverage drops below 60 %: Identify and resolve the largest uncovered blocks before the next release. Escalate to team lead if not addressable within one sprint.
+**Actions — Critical (operator reconciler):** Freeze new feature work in the operator until coverage is restored to at least 60 %. Treat as a quality incident with explicit sprint owners.
+
+**Actions — Critical (any component):** Identify and resolve the largest uncovered blocks before the next release. Escalate to team lead if not addressable within one sprint.
 
 ## Measurement Infrastructure
 
