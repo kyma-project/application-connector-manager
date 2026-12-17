@@ -15,49 +15,24 @@ This document defines the Key Performance Indicators (KPIs) for the Application 
 
 The KPIs are designed to surface technical performance, reliability, scalability, and product health in a form that is meaningful both to the engineering team and to management stakeholders.
 
-## Table of Contents
-
-1. [KPI Overview](#kpi-overview)
-2. [Reliability KPIs](#reliability-kpis)
-   - [Module Availability](#module-availability)
-   - [Successful UCL Sync Rate](#successful-ucl-sync-rate)
-   - [Certificate Renewal Risk](#certificate-renewal-risk)
-3. [Performance KPIs](#performance-kpis)
-   - [Application Gateway Latency (P99)](#application-gateway-latency-p99)
-   - [Application Gateway Error Rate](#application-gateway-error-rate)
-   - [Application Connectivity Validator Error Rate](#application-connectivity-validator-error-rate)
-4. [Scalability KPIs](#scalability-kpis)
-   - [Number of Connected External Systems per Runtime](#number-of-connected-external-systems-per-runtime)
-   - [Request Throughput Capacity](#request-throughput-capacity)
-5. [Product Health KPIs](#product-health-kpis)
-   - [Operator Reconciliation Success Rate](#operator-reconciliation-success-rate)
-   - [Module Installation and Upgrade Success Rate](#module-installation-and-upgrade-success-rate)
-   - [Time to First Successful Integration](#time-to-first-successful-integration)
-6. [Code Quality and Maintenance KPIs](#code-quality-and-maintenance-kpis)
-   - [Test Coverage](#test-coverage)
-   - [Critical Open Bug Age](#critical-open-bug-age)
-   - [Mean Time to Recovery (MTTR)](#mean-time-to-recovery-mttr)
-7. [Measurement Infrastructure](#measurement-infrastructure)
-8. [Review Process and Stakeholder Alignment](#review-process-and-stakeholder-alignment)
-
 ## KPI Overview
 
 | # | KPI | Category | Target | Warning | Critical |
 |---|-----|----------|--------|---------|----------|
-| 2.1 | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
-| 2.2 | UCL Sync Success Rate | Reliability | ≥ 99 % | < 99 % | < 95 % |
-| 2.3 | Certificate Renewal Risk | Reliability | 0 at-risk certs | any cert < 14d without renewal | any cert < 7d without renewal |
-| 3.1 | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
-| 3.2 | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
-| 3.3 | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
-| 4.1 | Connected Systems per Runtime | Scalability | ≥ current baseline | None | regression |
-| 4.2 | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
-| 5.1 | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| 5.2 | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
-| 5.3 | Time to First Integration | Product Health | ≤ 10 min | > 10 min | > 20 min |
-| 6.1 | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
-| 6.2 | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
-| 6.3 | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
+| [2.1](#module-availability) | Module Availability | Reliability | ≥ 99.9 % | < 99.9 % | < 99.5 % |
+| [2.2](#successful-ucl-sync-rate) | UCL Sync Success Rate | Reliability | ≥ 99 % | < 99 % | < 95 % |
+| [2.3](#certificate-renewal-risk) | Certificate Renewal Risk | Reliability | 0 at-risk certs | any cert < 14d without renewal | any cert < 7d without renewal |
+| [3.1](#application-gateway-latency-p99) | Gateway Latency p99 | Performance | ≤ 500 ms | > 500 ms | > 1 000 ms |
+| [3.2](#application-gateway-error-rate) | Gateway Error Rate | Performance | ≤ 0.5 % | > 0.5 % | > 2 % |
+| [3.3](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | ≤ 0.1 % | > 0.1 % | > 1 % |
+| [4.1](#number-of-connected-external-systems-per-runtime) | Connected Systems per Runtime | Scalability | ≥ current baseline | None | regression |
+| [4.2](#request-throughput-capacity) | Request Throughput Capacity | Scalability | ≥ baseline | < 80 % baseline (load test) | < 60 % baseline (load test) |
+| [5.1](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [5.2](#module-installation-and-upgrade-success-rate) | Install and Upgrade Success Rate | Product Health | ≥ 99 % | < 99 % | < 95 % |
+| [5.3](#time-to-first-successful-integration) | Time to First Integration | Product Health | ≤ 10 min | > 10 min | > 20 min |
+| [6.1](#test-coverage) | Test Coverage | Quality | reconciler ≥ 60 %, components ≥ 75 % | reconciler < 60 % or any component < 75 % | reconciler < 40 % or any component < 60 % |
+| [6.2](#critical-open-bug-age) | Critical Bug Age | Quality | ≤ 5 days | > 5 days | > 10 days |
+| [6.3](#mean-time-to-recovery-mttr) | MTTR | Quality | ≤ 4 h | > 4 h | > 8 h |
 
 ## Reliability KPIs
 
