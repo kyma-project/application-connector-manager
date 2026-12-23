@@ -30,6 +30,7 @@ The table below gives a concise overview of all KPIs. The ID in each row links t
 | [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | Percentage of proxied requests returning ACM-origin 5xx responses over a 5-minute window | How reliably ACM forwards outbound calls without internal errors | Errors have immediate functional impact — a failed call means the customer's extension logic did not execute. |
 | [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | Percentage of inbound requests rejected by the Connectivity Validator due to certificate failure over a 5-minute window | How reliably ACM accepts legitimate inbound events from external systems | False rejections block event delivery silently; even a small unexpected rate warrants immediate investigation. |
 | [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | Percentage of ApplicationConnector CR reconciliation cycles completing without error over a 24-hour window | Whether the operator is reliably managing the full ACM component lifecycle | A failed reconciliation can leave the cluster running a misconfigured module, causing subtle customer-visible issues. |
+| [6](#module-usage) | Module Usage | Product Health | Count of clusters with ACM enabled (ApplicationConnector CR present) and count of Application CRs configured across all clusters | How widely ACM is adopted and how many integrations customers have configured | Tracks actual customer adoption. A shrinking count signals churn risk; a growing count validates investment in the module. |
 
 ## Reliability KPIs
 
@@ -189,6 +190,44 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 **Actions — Critical:** Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
 
+### Module Usage
+
+**Definition:** Two counts, reported together as a single usage signal:
+
+1. **Enabled clusters** — the number of clusters where ACM is currently enabled, measured as the count of `ApplicationConnector` CRs in a non-`Deleting` state across all managed clusters.
+2. **Configured applications** — the total number of `Application` CRs present across all enabled clusters.
+
+**How it is measured:**
+
+Enabled clusters (fleet-level, requires a multi-cluster aggregator such as Prometheus federation or a dedicated management-plane query):
+
+```promql
+count(kube_customresource_info{resource="applicationconnectors",namespace="kyma-system"} unless on(cluster) kube_customresource_info{resource="applicationconnectors",namespace="kyma-system",status_state="Deleting"})
+```
+
+Configured applications (fleet-level):
+
+```promql
+sum(kube_customresource_info{resource="applications",group="applicationconnector.kyma-project.io"})
+```
+
+Both counts are sampled once per day and plotted as time-series to show adoption trends. The raw counts are also reported as absolute numbers in the quarterly KPI review.
+
+**Why it was chosen:**
+Module availability and performance KPIs measure whether ACM works; this KPI measures whether customers actually use it. A declining count of enabled clusters or configured applications is an early signal of churn. A growing count validates ongoing investment. It also helps right-size capacity planning — the number of Application CRs directly influences gateway routing table size and certificate-management load.
+
+**Thresholds:**
+
+| Level | Value | Meaning |
+|-------|-------|---------|
+| Target | Enabled clusters and configured applications growing or stable quarter-over-quarter | Adoption is healthy |
+| Warning | Either count drops > 10 % quarter-over-quarter | Potential churn; investigate with customer success |
+| Critical | Either count drops > 25 % quarter-over-quarter, or reaches zero in a region | Significant adoption loss; escalate to stakeholders |
+
+**Actions — Warning:** Compare the drop against recent cluster lifecycle events (planned decommissions, migrations). Engage customer success to identify whether customers are churning or migrating to a newer integration pattern.
+
+**Actions — Critical:** Escalate to Varban and Artur immediately. Determine whether the drop is caused by a known migration, a product defect (for example a broken install path), or active customer churn. Produce a written summary for the next stakeholder review.
+
 ## Measurement Infrastructure
 
 ### Data Sources
@@ -198,6 +237,7 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 | Prometheus + custom ACM metrics | Gateway latency, error rates, throughput, reconcile counters |
 | Kubernetes API (CR status fields) | ApplicationConnector CR state |
 | CI/CD pipeline results | Install/upgrade success rate |
+| Multi-cluster aggregator (Prometheus federation or management-plane query) | Fleet-level counts of enabled clusters and configured Application CRs (Module Usage KPI) |
 
 ### Dashboard
 
