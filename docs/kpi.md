@@ -30,7 +30,6 @@ The table below gives a concise overview of all KPIs. The ID in each row links t
 | [3](#application-gateway-error-rate) | Gateway Error Rate | Performance | Percentage of proxied requests returning ACM-origin 5xx responses over a 5-minute window | How reliably ACM forwards outbound calls without internal errors | Errors have immediate functional impact — a failed call means the customer's extension logic did not execute. |
 | [4](#application-connectivity-validator-error-rate) | Validator Error Rate | Performance | Percentage of inbound requests rejected by the Connectivity Validator due to certificate failure over a 5-minute window | How reliably ACM accepts legitimate inbound events from external systems | False rejections block event delivery silently; even a small unexpected rate warrants immediate investigation. |
 | [5](#operator-reconciliation-success-rate) | Reconciliation Success Rate | Product Health | Percentage of ApplicationConnector CR reconciliation cycles completing without error over a 24-hour window | Whether the operator is reliably managing the full ACM component lifecycle | A failed reconciliation can leave the cluster running a misconfigured module, causing subtle customer-visible issues. |
-| [6](#test-coverage) | Test Coverage | Quality | Percentage of business-critical Go code covered by unit and integration tests, measured per component in CI | The team's ability to detect regressions before they reach production | Low coverage in the operator reconciler means bugs in provisioning, deletion, and error-recovery paths can ship silently. |
 
 ## Reliability KPIs
 
@@ -190,56 +189,6 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 **Actions — Critical:** Collect operator logs and CR status snapshot. Roll back if caused by a bad deployment. As a last resort, delete and recreate the ApplicationConnector CR (document impact first). Post root-cause analysis.
 
-## Code Quality and Maintenance KPIs
-
-### Test Coverage
-
-**Definition:** Percentage of business-critical Go code covered by unit and integration tests. Business-critical code is defined as hand-written logic in the packages that directly implement ACM's core value — excluding generated files (`zz_generated.*`, `pkg/client/**`), test mocks (`**/mocks/**`), and test helpers. This represents approximately 64 % of the total Go source files in the repository (183 of 286 non-test files).
-
-The following table lists the business-critical packages and their current coverage baseline (as of 2026-11-18):
-
-| Component | Package(s) | Current coverage |
-|-----------|-----------|-----------------|
-| Operator | `pkg/reconciler` (FSM, apply, verify, delete, dependencies) | 18 % |
-| Application Gateway | `internal/proxy`, `internal/csrf`, `internal/metadata`, `internal/authorization` | ~83 % |
-| Compass Runtime Agent | `internal/compass`, `internal/kyma`, `internal/certificates`, `internal/secrets` | ~88 % |
-| Connectivity Validator | `internal/validationproxy`, `internal/controller` | ~73 % |
-
-The operator reconciler (`pkg/reconciler`) is the highest-risk gap: it is the control plane of the entire module, yet its current coverage is 18 %. The remaining three components are reasonably well covered at 73-88 %.
-
-**How it is measured:**
-
-Run per component root in CI on every pull request, excluding generated and mock packages:
-
-```bash
-go test ./... \
-  -coverpkg=$(go list ./... | grep -Ev 'zz_generated|pkg/client|/mocks' | tr '\n' ',') \
-  -coverprofile cover.out
-
-go tool cover -func cover.out
-```
-
-Coverage is reported per business-critical package. The operator reconciler (`pkg/reconciler`) is tracked separately because of its disproportionate risk.
-
-**Why it was chosen:**
-The test coverage gap in `pkg/reconciler` means that reconciliation failures, deletion errors, and dependency check regressions can ship silently — these are the exact paths most likely to cause customer-visible outages. The KPI targets are set relative to what is achievable and meaningful for each component, not as a single aggregate that would allow the critical operator gap to hide behind healthy component scores.
-
-**Thresholds:**
-
-| Level | Operator reconciler (`pkg/reconciler`) | Components (Gateway, CRA, Validator) |
-|-------|----------------------------------------|--------------------------------------|
-| Target | ≥ 60 % | ≥ 75 % per business-critical package |
-| Warning | 40 – 60 % | 60 – 75 % in any package |
-| Critical | < 40 % | < 60 % in any package |
-
-**Actions — Warning (operator reconciler):** Review recent PRs that removed or skipped tests. Focus new tests on error recovery, deletion/finalizer cleanup, `sFnCheckDependencies`, the update path after CR is `Ready`, and CRA scale-down when its secret is deleted.
-
-**Actions — Warning (components):** Identify which package regressed and add missing tests before merging the next feature touching that package.
-
-**Actions — Critical (operator reconciler):** Freeze new feature work in the operator until coverage is restored to at least 60 %. Treat as a quality incident with explicit sprint owners.
-
-**Actions — Critical (any component):** Identify and resolve the largest uncovered blocks before the next release. Escalate to team lead if not addressable within one sprint.
-
 ## Measurement Infrastructure
 
 ### Data Sources
@@ -248,7 +197,7 @@ The test coverage gap in `pkg/reconciler` means that reconciliation failures, de
 |--------|---------|
 | Prometheus + custom ACM metrics | Gateway latency, error rates, throughput, reconcile counters |
 | Kubernetes API (CR status fields) | ApplicationConnector CR state |
-| CI/CD pipeline results | Install/upgrade success rate, test coverage |
+| CI/CD pipeline results | Install/upgrade success rate |
 
 ### Dashboard
 
