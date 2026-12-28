@@ -224,9 +224,9 @@ Module availability and performance KPIs measure whether ACM works; this KPI mea
 | Warning | Either count drops > 10 % quarter-over-quarter | Potential churn; investigate with customer success |
 | Critical | Either count drops > 25 % quarter-over-quarter, or reaches zero in a region | Significant adoption loss; escalate to stakeholders |
 
-**Actions — Warning:** Compare the drop against recent cluster lifecycle events (planned decommissions, migrations). Engage customer success to identify whether customers are churning or migrating to a newer integration pattern.
+**Actions - Warning:** Compare the drop against recent cluster lifecycle events (planned decommissions, migrations). Engage customer success to identify whether customers are churning or migrating to a newer integration pattern.
 
-**Actions — Critical:** Escalate to Varban and Artur immediately. Determine whether the drop is caused by a known migration, a product defect (for example a broken install path), or active customer churn. Produce a written summary for the next stakeholder review.
+**Actions - Critical:** Escalate to Varban and Artur immediately. Determine whether the drop is caused by a known migration, a product defect (for example, a broken install path), or active customer churn. Produce a written summary for the next stakeholder review.
 
 ## Measurement Infrastructure
 
