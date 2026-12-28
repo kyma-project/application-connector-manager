@@ -194,8 +194,8 @@ The ACM Kubernetes operator is responsible for the full lifecycle of all module 
 
 **Definition:** Two counts, reported together as a single usage signal:
 
-1. **Enabled clusters** — the number of clusters where ACM is currently enabled, measured as the count of `ApplicationConnector` CRs in a non-`Deleting` state across all managed clusters.
-2. **Configured applications** — the total number of `Application` CRs present across all enabled clusters.
+- Enabled clusters - the number of clusters where ACM is currently enabled, measured as the count of `ApplicationConnector` CRs in a non-`Deleting` state across all managed clusters.
+- Configured applications - the total number of `Application` CRs present across all enabled clusters.
 
 **How it is measured:**
 
