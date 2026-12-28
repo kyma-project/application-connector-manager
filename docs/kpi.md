@@ -214,7 +214,7 @@ sum(kube_customresource_info{resource="applications",group="applicationconnector
 Both counts are sampled once per day and plotted as time-series to show adoption trends. The raw counts are also reported as absolute numbers in the quarterly KPI review.
 
 **Why it was chosen:**
-Module availability and performance KPIs measure whether ACM works; this KPI measures whether customers actually use it. A declining count of enabled clusters or configured applications is an early signal of churn. A growing count validates ongoing investment. It also helps right-size capacity planning — the number of Application CRs directly influences gateway routing table size and certificate-management load.
+Module availability and performance KPIs measure whether ACM works; this KPI measures whether customers actually use it. A declining count of enabled clusters or configured applications is an early signal of churn. A growing count validates ongoing investment. It also helps right-size capacity planning - the number of Application CRs directly influences gateway routing table size and certificate-management load.
 
 **Thresholds:**
 
