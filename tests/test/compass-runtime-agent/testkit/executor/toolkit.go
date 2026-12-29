@@ -2,9 +2,9 @@ package executor
 
 import (
 	"context"
-	"github.com/avast/retry-go"
-	"github.com/pkg/errors"
 	"time"
+
+	"github.com/pkg/errors"
 )
 
 type RetryableExecuteFunc func() error
@@ -18,36 +18,37 @@ type ExecuteAndWaitForCondition struct {
 }
 
 func (e ExecuteAndWaitForCondition) Do() error {
-
-	err := retry.Do(func() error {
-		return e.RetryableExecuteFunc()
-	})
-
-	if err != nil {
-		return err
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), e.Timeout)
 	defer cancel()
 
 	ticker := time.NewTicker(e.Tick)
+	defer ticker.Stop()
 
+	var execErr error
 	for {
+		execErr = e.RetryableExecuteFunc()
+		if execErr == nil {
+			break
+		}
+
 		select {
 		case <-ticker.C:
-			{
-				res := e.ConditionMetFunc()
-
-				if res {
-					ticker.Stop()
-					return nil
-				}
-
-			}
+			continue
 		case <-ctx.Done():
-			{
-				ticker.Stop()
-				return errors.New("Condition not met")
-			}
+			return errors.Wrap(execErr, "timed out waiting for exec to succeed")
+		}
+	}
+
+	for {
+		if e.ConditionMetFunc() {
+			return nil
+		}
+
+		select {
+		case <-ticker.C:
+			continue
+		case <-ctx.Done():
+			return errors.New("Condition not met")
 		}
 	}
 }

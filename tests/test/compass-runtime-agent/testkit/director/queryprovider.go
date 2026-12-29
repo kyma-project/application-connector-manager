@@ -18,15 +18,27 @@ func (qp queryProvider) deleteFormation(formationName string) string {
 	}) { id } }`, formationName)
 }
 
+func (qp queryProvider) listApplicationTemplatesQuery() string {
+	return `{ result: applicationTemplates { data { id name placeholders { name } } } }`
+}
+
 func (qp queryProvider) registerApplicationFromTemplateMutation(appName, displayName string) string {
 	return fmt.Sprintf(`mutation {
+	result: registerApplication(in: {
+		name: "%s"
+		description: "%s"
+	}) { id } }`, appName, displayName)
+}
+
+func (qp queryProvider) registerApplicationFromTemplateByNameMutation(templateName, appName, displayName string) string {
+	return fmt.Sprintf(`mutation {
 	result: registerApplicationFromTemplate(in: {
-		templateName: "SAP Commerce Cloud"
+		templateName: "%s"
 		values: [
 			{ placeholder: "name", value: "%s" }
 			{ placeholder: "display-name", value: "%s" }
-        ]
-	}) { id } }`, appName, displayName)
+		]
+	}) { id } }`, templateName, appName, displayName)
 }
 
 func (qp queryProvider) addBundleMutation(appID string) string {

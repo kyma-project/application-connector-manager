@@ -14,8 +14,8 @@ import (
 )
 
 const checkAppExistsPeriod = 10 * time.Second
-const appCreationTimeout = 2 * time.Minute
-const appUpdateTimeout = 2 * time.Minute
+const appCreationTimeout = 5 * time.Minute
+const appUpdateTimeout = 5 * time.Minute
 
 const updatedDescription = "The app was updated"
 

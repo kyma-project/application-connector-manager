@@ -31,12 +31,9 @@ const (
 	connectorURL         = "https://kyma.cx/connector/graphql"
 
 	expectedRegisterApplicationQuery = `mutation {
-	result: registerApplicationFromTemplate(in: {
-		templateName: "SAP Commerce Cloud"
-		values: [
-			{ placeholder: "name", value: "Test-application-123" }
-			{ placeholder: "display-name", value: "Testing-app-display-name" }
-        ]
+	result: registerApplication(in: {
+		name: "Test-application-123"
+		description: "Testing-app-display-name"
 	}) { id } }`
 
 	expectedAssignAppToFormationQuery = `mutation {

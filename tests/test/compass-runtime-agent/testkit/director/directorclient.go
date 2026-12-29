@@ -31,6 +31,7 @@ type Client interface {
 	AssignRuntimeToFormation(runtimeId, formationName string) error
 	GetConnectionToken(runtimeID string) (string, string, error)
 	UpdateApplication(id, newDesc string) (string, error)
+	ListApplicationTemplates() ([]*graphql.ApplicationTemplate, error)
 }
 
 type directorClient struct {
@@ -139,10 +140,39 @@ func (cc *directorClient) GetConnectionToken(runtimeId string) (string, string, 
 	return response.Result.Token, response.Result.ConnectorURL, nil
 }
 
+func (cc *directorClient) ListApplicationTemplates() ([]*graphql.ApplicationTemplate, error) {
+	log.Infof("Listing Application Templates")
+
+	queryFunc := func() string { return cc.queryProvider.listApplicationTemplatesQuery() }
+	execFunc := getExecGraphQLFunc[graphql.ApplicationTemplatePage](cc)
+
+	result, err := executeQuery(queryFunc, execFunc, "list application templates", "Listed application templates")
+	if err != nil {
+		return nil, err
+	}
+	return result.Result.Data, nil
+}
+
 func (cc *directorClient) RegisterApplication(appName, displayName string) (string, error) {
 	log.Infof("Registering Application")
 
-	queryFunc := func() string { return cc.queryProvider.registerApplicationFromTemplateMutation(appName, displayName) }
+	templates, err := cc.ListApplicationTemplates()
+	if err != nil {
+		log.Warnf("Failed to list application templates, falling back to plain registerApplication: %v", err)
+	}
+
+	var queryFunc func() string
+	if len(templates) > 0 {
+		templateName := templates[0].Name
+		log.Infof("Using application template: %s", templateName)
+		queryFunc = func() string {
+			return cc.queryProvider.registerApplicationFromTemplateByNameMutation(templateName, appName, displayName)
+		}
+	} else {
+		log.Infof("No application templates available, using plain registerApplication")
+		queryFunc = func() string { return cc.queryProvider.registerApplicationFromTemplateMutation(appName, displayName) }
+	}
+
 	execFunc := getExecGraphQLFunc[graphql.Application](cc)
 	operationDescription := "register application"
 	successfulLogMessage := fmt.Sprintf("Successfully registered application %s in Director for tenant %s", appName, cc.tenant)
@@ -152,16 +182,18 @@ func (cc *directorClient) RegisterApplication(appName, displayName string) (stri
 		return "", err
 	}
 
-	id := result.Result.ID
-	_, err = cc.AddBundle(id)
-	return id, err
+	appID := result.Result.ID
+	log.Infof("Application ID from registerApplication: %s", appID)
+	bundleID, err := cc.AddBundle(appID)
+	log.Infof("Bundle ID from addBundle: %s", bundleID)
+	return appID, err
 }
 
 func (cc *directorClient) AddBundle(appID string) (string, error) {
 	log.Infof("Adding Bundle to Application")
 
 	queryFunc := func() string { return cc.queryProvider.addBundleMutation(appID) }
-	execFunc := getExecGraphQLFunc[graphql.Application](cc)
+	execFunc := getExecGraphQLFunc[graphql.Bundle](cc)
 	operationDescription := "add bundle"
 	successfulLogMessage := fmt.Sprintf("Successfully added bundle to application with ID %s in Director for tenant %s", appID, cc.tenant)
 
@@ -169,7 +201,7 @@ func (cc *directorClient) AddBundle(appID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return result.Result.ID, err
+	return result.Result.BaseEntity.ID, err
 }
 
 func (cc *directorClient) UpdateApplication(id, newDesc string) (string, error) {
