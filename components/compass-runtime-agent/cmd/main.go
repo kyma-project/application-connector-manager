@@ -33,7 +33,7 @@ import (
 func main() {
 	ctrllog.SetLogger(logr.Discard())
 
-	log.Infoln("Starting Runtime Agent")
+	log.Infoln("Starting Compass Runtime Agent")
 
 	var options Config
 	err := envconfig.InitWithPrefix(&options, "APP")
