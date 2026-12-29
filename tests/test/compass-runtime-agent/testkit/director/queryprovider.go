@@ -20,12 +20,9 @@ func (qp queryProvider) deleteFormation(formationName string) string {
 
 func (qp queryProvider) registerApplicationFromTemplateMutation(appName, displayName string) string {
 	return fmt.Sprintf(`mutation {
-	result: registerApplicationFromTemplate(in: {
-		templateName: "SAP Commerce Cloud"
-		values: [
-			{ placeholder: "name", value: "%s" }
-			{ placeholder: "display-name", value: "%s" }
-        ]
+	result: registerApplication(in: {
+		name: "%s"
+		description: "%s"
 	}) { id } }`, appName, displayName)
 }
 
